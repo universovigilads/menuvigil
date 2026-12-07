@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { crearGiftCard } from '../actions';
@@ -166,11 +167,14 @@ export default function NuevaGiftCardForm({ locales, hoy }: Props) {
       <aside className="space-y-3 lg:sticky lg:top-20">
         <div className="relative overflow-hidden rounded-xl bg-gray-900 p-5 text-white">
           <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-white/5" aria-hidden="true" />
-          <div className="flex items-center justify-between text-[11px] uppercase tracking-widest text-white/60">
-            <span>Gift card</span>
-            <span>GC-····</span>
+          <div className="relative flex items-start justify-between">
+            <div className="flex items-center gap-2.5">
+              <Image src="/logos/vigil-blanco.svg" alt="Vigil" width={42} height={30} unoptimized className="h-[30px] w-auto" />
+              <span className="border-l border-white/20 pl-2.5 text-[11px] uppercase tracking-widest text-white/60">Gift card</span>
+            </div>
+            <span className="text-[11px] uppercase tracking-widest text-white/60">GC-····</span>
           </div>
-          <p className="mt-6 text-3xl font-semibold">{monto ? `$ ${monto}` : '$ 0'}</p>
+          <p className="mt-5 text-3xl font-semibold">{monto ? `$ ${monto}` : '$ 0'}</p>
           <p className="mt-1 truncate text-sm text-white/80">{titular || 'Titular'}</p>
           <div className="mt-6 grid grid-cols-2 gap-3 border-t border-white/10 pt-3 text-xs">
             <div className="min-w-0">
