@@ -347,6 +347,19 @@ insert into public.contenido_web (seccion, etiqueta, orden) values
 on conflict (seccion) do nothing;
 
 -- ============================================================
+-- PERMISOS DE LA API (explícitos: no depender de la opción
+-- "Grant API access to new tables automatically" del proyecto)
+-- La seguridad real la dan las políticas RLS de arriba.
+-- ============================================================
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+grant select on public.contenido_web to anon;
+grant execute on function public.mi_rol() to anon, authenticated;
+grant execute on function public.mi_local() to authenticated;
+grant execute on function public.tiene_rol(public.rol[]) to authenticated;
+
+-- ============================================================
 -- PRIMER ADMINISTRADOR
 -- 1) Supabase > Authentication > Users > Add user (con tu email y contraseña)
 -- 2) Ejecutá (con tu email):

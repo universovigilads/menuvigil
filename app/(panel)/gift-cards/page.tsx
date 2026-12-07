@@ -1,22 +1,130 @@
 import type { Metadata } from 'next';
-import { requireRol } from '@/lib/auth';
-import { EnConstruccion, PageHeader } from '@/components/ui';
+import Link from 'next/link';
+import { createClient } from '@/lib/supabase/server';
+import { hoyAR, requireRol, sumarDias } from '@/lib/auth';
+import { ESTADO_GC, estadoGC } from '@/lib/giftcards';
+import Icon from '@/components/Icon';
+import { Badge, PageHeader, fecha, money } from '@/components/ui';
 
 export const metadata: Metadata = { title: 'Gift cards' };
 
-export default async function GiftCardsPage() {
+type Fila = { codigo: string; titular: string; dni: string; monto: number; vence: string; canjeada_en: string | null; local: { nombre: string } | null };
+type SP = Promise<{ q?: string; estado?: string; local?: string }>;
+
+export default async function GiftCardsPage({ searchParams }: { searchParams: SP }) {
   await requireRol(['admin', 'comercial']);
+  const { q = '', estado = '', local = '' } = await searchParams;
+  const supabase = await createClient();
+  const hoy = hoyAR();
+  const en7 = sumarDias(hoy, 7);
+
+  let consulta = supabase
+    .from('gift_cards')
+    .select('codigo, titular, dni, monto, vence, canjeada_en, local:locales(nombre)')
+    .order('creado_en', { ascending: false })
+    .limit(300);
+
+  // Búsqueda por código, nombre o DNI (se quitan caracteres que rompen el filtro)
+  const texto = q.replace(/[,()*%\\]/g, ' ').trim();
+  if (texto) {
+    const filtros = [`codigo.ilike.*${texto}*`, `titular.ilike.*${texto}*`];
+    const dni = texto.replace(/\D/g, '');
+    if (dni) filtros.push(`dni.ilike.*${dni}*`);
+    consulta = consulta.or(filtros.join(','));
+  }
+  if (estado === 'vigente') consulta = consulta.is('canjeada_en', null).gt('vence', en7);
+  if (estado === 'por_vencer') consulta = consulta.is('canjeada_en', null).gte('vence', hoy).lte('vence', en7);
+  if (estado === 'vencida') consulta = consulta.is('canjeada_en', null).lt('vence', hoy);
+  if (estado === 'canjeada') consulta = consulta.not('canjeada_en', 'is', null);
+  if (local) consulta = consulta.eq('local_id', local);
+
+  const [{ data, error }, { data: locs }] = await Promise.all([
+    consulta,
+    supabase.from('locales').select('id, nombre').eq('activo', true).order('nombre'),
+  ]);
+  const filas = (data ?? []) as unknown as Fila[];
+  const locales = (locs ?? []) as { id: string; nombre: string }[];
+  const hayFiltros = Boolean(texto || estado || local);
+
   return (
     <>
-      <PageHeader title="Gift cards" />
-      <EnConstruccion
-        etapa="Etapa 4"
-        items={[
-          "Cargar gift cards con titular, DNI, monto, local y vencimiento",
-          "Estado automático: vigente, vence pronto, vencida o canjeada",
-          "Búsqueda por nombre, DNI o código",
-        ]}
-      />
+      <PageHeader title="Gift cards" subtitle="Cargá, buscá y controlá el estado de cada gift card">
+        <Link href="/gift-cards/nueva" className="btn-dark">
+          <Icon name="plus" size={16} /> Cargar gift card
+        </Link>
+      </PageHeader>
+
+      <form method="get" className="card mb-4 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_180px_220px_auto]">
+        <input name="q" defaultValue={q} placeholder="Buscar por código, nombre o DNI" aria-label="Buscar" className="input" />
+        <select name="estado" defaultValue={estado} aria-label="Estado" className="input">
+          <option value="">Todos los estados</option>
+          <option value="vigente">Vigentes</option>
+          <option value="por_vencer">Vencen pronto</option>
+          <option value="vencida">Vencidas</option>
+          <option value="canjeada">Canjeadas</option>
+        </select>
+        <select name="local" defaultValue={local} aria-label="Local" className="input">
+          <option value="">Todos los locales</option>
+          {locales.map((l) => (
+            <option key={l.id} value={l.id}>{l.nombre}</option>
+          ))}
+        </select>
+        <div className="flex gap-2">
+          <button type="submit" className="btn-outline">Filtrar</button>
+          {hayFiltros && <Link href="/gift-cards" className="btn-outline">Limpiar</Link>}
+        </div>
+      </form>
+
+      <section className="card overflow-hidden p-0">
+        {error ? (
+          <p className="p-4 text-sm text-error-700">No se pudieron cargar las gift cards: {error.message}</p>
+        ) : filas.length === 0 ? (
+          <div className="p-8 text-center">
+            <p className="text-sm text-gray-500">{hayFiltros ? 'No hay gift cards con esos filtros.' : 'Todavía no hay gift cards cargadas.'}</p>
+            {!hayFiltros && (
+              <Link href="/gift-cards/nueva" className="btn-dark mt-4">
+                <Icon name="plus" size={16} /> Cargar la primera
+              </Link>
+            )}
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[720px] text-left text-sm">
+              <thead className="border-b border-gray-200 bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
+                <tr>
+                  <th className="px-4 py-2.5 font-medium">Código</th>
+                  <th className="px-4 py-2.5 font-medium">Titular</th>
+                  <th className="px-4 py-2.5 font-medium">Local</th>
+                  <th className="px-4 py-2.5 text-right font-medium">Monto</th>
+                  <th className="px-4 py-2.5 font-medium">Vence</th>
+                  <th className="px-4 py-2.5 font-medium">Estado</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {filas.map((g) => {
+                  const e = ESTADO_GC[estadoGC(g, hoy, en7)];
+                  return (
+                    <tr key={g.codigo} className="hover:bg-gray-50">
+                      <td className="px-4 py-2.5">
+                        <Link href={`/gift-cards/${g.codigo}`} className="font-medium text-brand-500 hover:underline">{g.codigo}</Link>
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <span className="block font-medium text-gray-900">{g.titular}</span>
+                        <span className="block text-xs text-gray-500">DNI {g.dni}</span>
+                      </td>
+                      <td className="px-4 py-2.5 text-gray-700">{g.local?.nombre ?? '—'}</td>
+                      <td className="px-4 py-2.5 text-right font-medium text-gray-900">{money(g.monto)}</td>
+                      <td className="px-4 py-2.5 text-gray-700">{fecha(g.vence)}</td>
+                      <td className="px-4 py-2.5"><Badge tono={e.tono}>{e.label}</Badge></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+      {filas.length > 0 && <p className="mt-2 text-xs text-gray-500">{filas.length} gift card{filas.length === 1 ? '' : 's'}</p>}
     </>
   );
 }

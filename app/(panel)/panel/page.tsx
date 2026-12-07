@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { hoyAR, requireRol, sumarDias } from '@/lib/auth';
 import { Badge, PageHeader, QuickLink, StatCard, fecha, money } from '@/components/ui';
@@ -13,15 +14,17 @@ export default async function PanelPage() {
   const supabase = await createClient();
   const hoy = hoyAR();
   const en7 = sumarDias(hoy, 7);
+  // Inicio del mes en Argentina (UTC-3)
+  const inicioMes = `${hoy.slice(0, 8)}01T03:00:00Z`;
 
   const cuenta = (q: PromiseLike<{ count: number | null }>) => q.then((r) => r.count ?? 0);
+  const gc = () => supabase.from('gift_cards').select('id', { count: 'exact', head: true });
 
-  const [activas, porVencer, vencidas, emitidos, canjeados, proximos, actividad] = await Promise.all([
-    cuenta(supabase.from('gift_cards').select('id', { count: 'exact', head: true }).is('canjeada_en', null).gte('vence', hoy)),
-    cuenta(supabase.from('gift_cards').select('id', { count: 'exact', head: true }).is('canjeada_en', null).gte('vence', hoy).lte('vence', en7)),
-    cuenta(supabase.from('gift_cards').select('id', { count: 'exact', head: true }).is('canjeada_en', null).lt('vence', hoy)),
-    cuenta(supabase.from('vouchers').select('id', { count: 'exact', head: true }).eq('estado', 'emitido')),
-    cuenta(supabase.from('vouchers').select('id', { count: 'exact', head: true }).eq('estado', 'canjeado')),
+  const [activas, porVencer, vencidas, canjeadasMes, proximos, actividad] = await Promise.all([
+    cuenta(gc().is('canjeada_en', null).gte('vence', hoy)),
+    cuenta(gc().is('canjeada_en', null).gte('vence', hoy).lte('vence', en7)),
+    cuenta(gc().is('canjeada_en', null).lt('vence', hoy)),
+    cuenta(gc().gte('canjeada_en', inicioMes)),
     supabase
       .from('gift_cards')
       .select('codigo, titular, monto, vence, local:locales(nombre)')
@@ -40,16 +43,16 @@ export default async function PanelPage() {
     <>
       <PageHeader title={`Hola, ${nombre}`} subtitle={`Resumen de hoy, ${fecha(hoy)}`} />
 
-      <section aria-label="Resumen" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatCard label="Gift cards activas" value={activas} hint={`${porVencer} vencen en 7 días`} icon="gift" tono="brand" />
+      <section aria-label="Resumen" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label="Gift cards activas" value={activas} hint="Vigentes sin canjear" icon="gift" tono="brand" />
+        <StatCard label="Vencen en 7 días" value={porVencer} hint="Avisar al titular" icon="clock" tono="warning" />
         <StatCard label="Vencidas sin canjear" value={vencidas} hint="No se pueden recibir" icon="alert" tono="error" />
-        <StatCard label="Vouchers" value={`${canjeados} / ${emitidos + canjeados}`} hint="Canjeados / emitidos" icon="vouchers" tono="success" />
+        <StatCard label="Canjeadas este mes" value={canjeadasMes} hint="En todos los locales" icon="check" tono="success" />
       </section>
 
-      <section aria-label="Accesos rápidos" className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
-        <QuickLink href="/mi-local" icon="check" title="Validar y canjear" text="Gift cards y vouchers por código o DNI" tono="brand" />
-        <QuickLink href="/gift-cards" icon="gift" title="Cargar gift card" text="Titular, DNI, monto, local y vencimiento" tono="success" />
-        <QuickLink href="/vouchers" icon="plus" title="Emitir voucher" text="Para un convenio con empresa o socio" tono="violet" />
+      <section aria-label="Accesos rápidos" className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+        <QuickLink href="/mi-local" icon="check" title="Validar y canjear" text="Buscar una gift card por código o DNI" tono="brand" />
+        <QuickLink href="/gift-cards/nueva" icon="gift" title="Cargar gift card" text="Titular, DNI, monto, local y vencimiento" tono="success" />
       </section>
 
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -60,16 +63,19 @@ export default async function PanelPage() {
           ) : (
             <ul className="mt-2 divide-y divide-gray-100">
               {listaVenc.map((g) => (
-                <li key={g.codigo} className="flex items-center gap-3 py-2.5">
-                  <span className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-lg bg-brand-50 text-brand-500">
-                    <span className="text-sm font-semibold leading-none">{g.vence.slice(8, 10)}</span>
-                    <span className="text-[10px] font-medium">{g.vence.slice(5, 7)}/{g.vence.slice(2, 4)}</span>
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium text-gray-900">{g.codigo} · {g.titular}</span>
-                    <span className="block text-xs text-gray-500">{g.local?.nombre}</span>
-                  </span>
-                  <span className="text-sm font-semibold text-gray-900">{money(g.monto)}</span>
+                <li key={g.codigo}>
+                  <Link href={`/gift-cards/${g.codigo}`} className="flex items-center gap-3 py-2.5 hover:bg-gray-50">
+                    <span className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-lg bg-brand-50 text-brand-500">
+                      <span className="text-sm font-semibold leading-none">{g.vence.slice(8, 10)}</span>
+                      <span className="text-[10px] font-medium">{g.vence.slice(5, 7)}/{g.vence.slice(2, 4)}</span>
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium text-gray-900">{g.codigo} · {g.titular}</span>
+                      <span className="block text-xs text-gray-500">{g.local?.nombre}</span>
+                    </span>
+                    {g.vence <= en7 && <Badge tono="warning">Vence pronto</Badge>}
+                    <span className="text-sm font-semibold text-gray-900">{money(g.monto)}</span>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -84,7 +90,7 @@ export default async function PanelPage() {
             <ul className="mt-2 divide-y divide-gray-100">
               {listaAct.map((a) => (
                 <li key={a.id} className="flex items-center gap-3 py-2.5">
-                  <Badge tono="brand">{a.modulo}</Badge>
+                  <Badge tono="brand">{a.modulo.replace('_', ' ')}</Badge>
                   <span className="min-w-0 flex-1 truncate text-sm text-gray-700">
                     {a.accion} {a.detalle ? `· ${a.detalle}` : ''}
                   </span>

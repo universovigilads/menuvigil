@@ -38,6 +38,9 @@ export default function Shell({ items, usuario, children }: Props) {
     .slice(0, 2)
     .toUpperCase();
 
+  // Buscador de la barra: admin/comercial van al listado; el encargado, a validar.
+  const buscarEn = items.some((i) => i.href === '/gift-cards') ? '/gift-cards' : items.some((i) => i.href === '/mi-local') ? '/mi-local' : null;
+
   let grupoAnterior = '';
 
   return (
@@ -78,6 +81,7 @@ export default function Shell({ items, usuario, children }: Props) {
                 )}
                 <Link
                   href={item.href}
+                  prefetch
                   title={item.label}
                   className={`flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium transition ${
                     expandido ? '' : 'lg:justify-center lg:px-0'
@@ -127,10 +131,12 @@ export default function Shell({ items, usuario, children }: Props) {
             >
               <Icon name="menu" size={18} />
             </button>
-            <div className="relative hidden w-full max-w-sm sm:block">
-              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"><Icon name="search" size={16} /></span>
-              <input type="search" placeholder="Buscar gift card, voucher o DNI…" aria-label="Buscar" className="input pl-9" />
-            </div>
+            {buscarEn && (
+              <form action={buscarEn} method="get" role="search" className="relative hidden w-full max-w-sm sm:block">
+                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"><Icon name="search" size={16} /></span>
+                <input type="search" name="q" placeholder="Buscar gift card por código o DNI…" aria-label="Buscar gift card" className="input pl-9" />
+              </form>
+            )}
           </div>
           <div className="flex items-center gap-3">
             <button type="button" className="relative flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 text-gray-700 hover:bg-gray-100" aria-label="Notificaciones">
