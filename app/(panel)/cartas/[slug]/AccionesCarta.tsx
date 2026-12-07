@@ -78,6 +78,9 @@ export default function AccionesCarta({ cartaId, slug, puedeEditar, plantillas, 
           </button>
           {menuImprimir && (
             <div className="absolute right-0 z-20 mt-1 w-72 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg">
+              {plantillas.length === 0 && (
+                <p className="px-4 py-2.5 text-xs text-gray-500">Esta carta todavía no tiene el PDF del diseñador cargado.</p>
+              )}
               {plantillas.map((p) => (
                 <button key={p.id} type="button" onClick={() => revisar(p)} className="block w-full px-4 py-2.5 text-left text-sm hover:bg-gray-50">
                   <span className="font-medium text-gray-900">{p.nombre}</span>
@@ -85,8 +88,8 @@ export default function AccionesCarta({ cartaId, slug, puedeEditar, plantillas, 
                 </button>
               ))}
               <Link href={`/imprimir/${slug}`} target="_blank" className="block border-t border-gray-100 px-4 py-2.5 text-sm hover:bg-gray-50">
-                <span className="font-medium text-gray-900">Lista completa</span>
-                <span className="block text-xs text-gray-500">Diseño simple A4 con todos los productos</span>
+                <span className="font-medium text-gray-900">Lista completa (sin diseño)</span>
+                <span className="block text-xs text-gray-500">A4 simple con todos los productos, para uso interno</span>
               </Link>
             </div>
           )}
@@ -144,8 +147,11 @@ export default function AccionesCarta({ cartaId, slug, puedeEditar, plantillas, 
               {puedeEditar && (
                 <Link href={`/cartas/${slug}/plantillas/${revision.plantilla.id}`} className="btn-outline">Revisar vínculos</Link>
               )}
-              <a href={`/cartas/${slug}/imprimir/${revision.plantilla.id}`} className="btn-dark" onClick={() => setTimeout(() => setRevision(null), 300)}>
+              <a href={`/cartas/${slug}/imprimir/${revision.plantilla.id}?descargar=1`} className="btn-outline" onClick={() => setTimeout(() => setRevision(null), 300)}>
                 Descargar PDF
+              </a>
+              <a href={`/cartas/${slug}/imprimir/${revision.plantilla.id}`} target="_blank" rel="noopener" className="btn-dark" onClick={() => setTimeout(() => setRevision(null), 300)}>
+                Ver carta para imprimir
               </a>
             </div>
           </div>

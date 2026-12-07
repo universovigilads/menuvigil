@@ -12,7 +12,9 @@ type Slot = { marca: string; original: string; nombre_impreso: string | null; di
  */
 export async function GET(req: Request, { params }: { params: Promise<{ slug: string; plantilla: string }> }) {
   const { slug, plantilla } = await params;
-  const soloAvisos = new URL(req.url).searchParams.has('avisos');
+  const pedido = new URL(req.url);
+  const soloAvisos = pedido.searchParams.has('avisos');
+  const descargar = pedido.searchParams.has('descargar');
   const supabase = await createClient();
 
   const { data: t } = await supabase
@@ -54,7 +56,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   return new Response(new Blob([new Uint8Array(pdf)], { type: 'application/pdf' }), {
     headers: {
       'Content-Type': 'application/pdf',
-      'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(nombre)}`,
+      'Content-Disposition': `${descargar ? 'attachment' : 'inline'}; filename*=UTF-8''${encodeURIComponent(nombre)}`,
       'Cache-Control': 'no-store',
     },
   });
