@@ -1,9 +1,9 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { crearGiftCard } from '../actions';
+import TarjetaGiftCard from '@/components/TarjetaGiftCard';
 
 type Props = { locales: { id: string; nombre: string }[]; hoy: string };
 
@@ -165,28 +165,12 @@ export default function NuevaGiftCardForm({ locales, hoy }: Props) {
 
       {/* Columna de vista previa y guardado */}
       <aside className="space-y-3 lg:sticky lg:top-20">
-        <div className="relative overflow-hidden rounded-xl bg-gray-900 p-5 text-white">
-          <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-white/5" aria-hidden="true" />
-          <div className="relative flex items-start justify-between">
-            <div className="flex items-center gap-2.5">
-              <Image src="/logos/vigil-blanco.svg" alt="Vigil" width={42} height={30} unoptimized className="h-[30px] w-auto" />
-              <span className="border-l border-white/20 pl-2.5 text-[11px] uppercase tracking-widest text-white/60">Gift card</span>
-            </div>
-            <span className="text-[11px] uppercase tracking-widest text-white/60">GC-····</span>
-          </div>
-          <p className="mt-5 text-3xl font-semibold">{monto ? `$ ${monto}` : '$ 0'}</p>
-          <p className="mt-1 truncate text-sm text-white/80">{titular || 'Titular'}</p>
-          <div className="mt-6 grid grid-cols-2 gap-3 border-t border-white/10 pt-3 text-xs">
-            <div className="min-w-0">
-              <p className="text-white/50">Local</p>
-              <p className="truncate font-medium">{localNombre ?? '—'}</p>
-            </div>
-            <div>
-              <p className="text-white/50">Válida hasta</p>
-              <p className="font-medium">{ddmmaaaa(vence)}</p>
-            </div>
-          </div>
-        </div>
+        <TarjetaGiftCard
+          monto={monto ? `$ ${monto}` : '$ 0'}
+          titular={titular || 'Titular'}
+          local={localNombre}
+          vence={ddmmaaaa(vence)}
+        />
 
         <div className="rounded-xl border border-gray-200 bg-white p-4">
           <dl className="space-y-1.5 text-sm">

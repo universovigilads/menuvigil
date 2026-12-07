@@ -6,6 +6,7 @@ import { hoyAR, requireRol, sumarDias } from '@/lib/auth';
 import { estadoGC, fechaHora } from '@/lib/giftcards';
 import EstadoGiftCard from '@/components/EstadoGiftCard';
 import { CanjearBoton } from '@/components/giftcards';
+import TarjetaGiftCard from '@/components/TarjetaGiftCard';
 import { PageHeader, fecha, money } from '@/components/ui';
 
 type Params = Promise<{ codigo: string }>;
@@ -62,7 +63,8 @@ export default async function GiftCardPage({ params, searchParams }: { params: P
         </p>
       )}
 
-      <div className="max-w-3xl space-y-4">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="space-y-4">
         <EstadoGiftCard estado={estado} vence={g.vence} canjeadaEn={g.canjeada_en} />
 
         <section className="card">
@@ -80,6 +82,10 @@ export default async function GiftCardPage({ params, searchParams }: { params: P
             </div>
           )}
         </section>
+      </div>
+      <div className="order-first lg:order-none">
+        <TarjetaGiftCard monto={money(g.monto)} titular={g.titular} local={g.local?.nombre} vence={fecha(g.vence)} codigo={g.codigo} />
+      </div>
       </div>
     </>
   );
