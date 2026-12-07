@@ -16,19 +16,21 @@ export type Perfil = {
 /** Usuario logueado + su perfil. Redirige al login si no hay sesión. */
 export const getPerfil = cache(async (): Promise<Perfil> => {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect('/login');
+  // getClaims valida el token localmente: evita un viaje extra a Supabase en cada pantalla.
+  const { data: auth } = await supabase.auth.getClaims();
+  const claims = auth?.claims;
+  if (!claims?.sub) redirect('/login');
+  const id = claims.sub;
+  const email = typeof claims.email === 'string' ? claims.email : '';
 
   const { data } = await supabase
     .from('perfiles')
     .select('id, nombre, email, rol, local_id, activo, local:locales(nombre)')
-    .eq('id', user.id)
+    .eq('id', id)
     .single();
 
   if (!data) {
-    return { id: user.id, nombre: user.email ?? '', email: user.email ?? '', rol: null, local_id: null, activo: false, local: null };
+    return { id, nombre: email, email, rol: null, local_id: null, activo: false, local: null };
   }
   return data as unknown as Perfil;
 });

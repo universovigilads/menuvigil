@@ -12,7 +12,7 @@ export async function iniciarSesion(_prev: EstadoForm, formData: FormData): Prom
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) return { error: error.message };
+  if (error) return { error: 'Email o contraseña incorrectos.' };
 
   redirect('/');
 }
