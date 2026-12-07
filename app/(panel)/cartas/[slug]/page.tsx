@@ -9,6 +9,7 @@ import Icon from '@/components/Icon';
 import AccionesCarta from './AccionesCarta';
 import EditorCarta, { type FilaProducto } from './EditorCarta';
 import DatosOnline from './DatosOnline';
+import ImportarExcel from './ImportarExcel';
 
 type Params = Promise<{ slug: string }>;
 
@@ -72,9 +73,12 @@ export default async function CartaPage({ params }: { params: Params }) {
             {carta.actualizada_en ? ` · lista actualizada ${fechaHora(carta.actualizada_en)}` : ''}
           </p>
           {puedeEditar && (
-            <a href={`/cartas/${carta.slug}/excel`} className="mt-1 inline-block text-xs text-gray-500 underline-offset-2 hover:text-gray-900 hover:underline">
-              Descargar lista en Excel
-            </a>
+            <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <a href={`/cartas/${carta.slug}/excel`} className="text-xs text-gray-500 underline-offset-2 hover:text-gray-900 hover:underline">
+                Descargar lista en Excel
+              </a>
+              <ImportarExcel cartaId={carta.id} slug={carta.slug} />
+            </p>
           )}
         </div>
         <div className="sm:text-right">
