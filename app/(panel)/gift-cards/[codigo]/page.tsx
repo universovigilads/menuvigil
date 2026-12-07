@@ -59,6 +59,7 @@ export default async function GiftCardPage({ params, searchParams }: { params: P
     <>
       <PageHeader title={g.codigo} subtitle={`${g.titular} · ${money(g.monto)}`}>
         <Link href="/gift-cards" className="btn-outline">Volver</Link>
+        <Link href={`/tarjeta/${g.codigo}`} target="_blank" className="btn-outline">Imprimir tarjeta</Link>
         {puedeEditar && (
           <>
             <Link href={`/gift-cards/${g.codigo}/editar`} className="btn-outline">Editar</Link>

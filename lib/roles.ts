@@ -8,7 +8,7 @@ export const ROLES: Record<Rol, { label: string; inicio: string; descripcion: st
   encargado: { label: 'Usuario de local', inicio: '/gift-cards', descripcion: 'Valida y canjea gift cards de su local' },
 };
 
-export type IconName = 'panel' | 'web' | 'cartas' | 'vouchers' | 'gift' | 'local' | 'usuarios';
+export type IconName = 'panel' | 'web' | 'cartas' | 'vouchers' | 'gift' | 'local' | 'usuarios' | 'clock';
 
 export type NavItem = { href: string; label: string; icon: IconName; grupo: string; roles: Rol[] };
 
@@ -18,6 +18,7 @@ export const NAV: NavItem[] = [
   { href: '/cartas', label: 'Cartas y QR', icon: 'cartas', grupo: 'Menú', roles: ['admin', 'cartas', 'encargado'] },
   { href: '/gift-cards', label: 'Gift cards', icon: 'gift', grupo: 'Menú', roles: ['admin', 'comercial', 'encargado'] },
   { href: '/usuarios', label: 'Usuarios y roles', icon: 'usuarios', grupo: 'Administración', roles: ['admin'] },
+  { href: '/actividad', label: 'Actividad', icon: 'clock', grupo: 'Administración', roles: ['admin'] },
 ];
 
 /** Roles que pueden cargar, editar y eliminar gift cards. */

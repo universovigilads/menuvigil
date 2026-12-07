@@ -6,6 +6,7 @@ import { hoyAR, requireRol, sumarDias } from '@/lib/auth';
 import { ESTADO_GC, estadoGC } from '@/lib/giftcards';
 import { EDITAN_GIFT_CARDS } from '@/lib/roles';
 import Icon from '@/components/Icon';
+import EscanerQR from '@/components/EscanerQR';
 import { Badge, PageHeader, fecha, money } from '@/components/ui';
 
 export const metadata: Metadata = { title: 'Gift cards' };
@@ -104,6 +105,7 @@ export default async function GiftCardsPage({ searchParams }: { searchParams: SP
         )}
         <div className="flex gap-2">
           <button type="submit" className="btn-dark">Buscar</button>
+          <EscanerQR />
           {hayFiltros && <Link href="/gift-cards" className="btn-outline">Limpiar</Link>}
         </div>
       </form>
