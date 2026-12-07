@@ -51,7 +51,7 @@ export default async function PanelPage() {
       </section>
 
       <section aria-label="Accesos rápidos" className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-        <QuickLink href="/mi-local" icon="check" title="Validar y canjear" text="Buscar una gift card por código o DNI" tono="brand" />
+        <QuickLink href="/gift-cards" icon="check" title="Buscar y canjear" text="Por código, nombre o DNI del titular" tono="brand" />
         <QuickLink href="/gift-cards/nueva" icon="gift" title="Cargar gift card" text="Titular, DNI, monto, local y vencimiento" tono="success" />
       </section>
 

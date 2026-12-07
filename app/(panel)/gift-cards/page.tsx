@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { hoyAR, requireRol, sumarDias } from '@/lib/auth';
 import { ESTADO_GC, estadoGC } from '@/lib/giftcards';
@@ -19,6 +20,18 @@ export default async function GiftCardsPage({ searchParams }: { searchParams: SP
   const supabase = await createClient();
   const hoy = hoyAR();
   const en7 = sumarDias(hoy, 7);
+
+  // Búsqueda exacta por código o DNI: si hay una sola, se abre directo para canjear.
+  // Si es de otro local, se avisa (el usuario de local no puede verla ni canjearla).
+  type Exacta = { codigo: string; local_nombre: string; es_de_mi_local: boolean };
+  let deOtroLocal: Exacta[] = [];
+  if (q.trim()) {
+    const { data: exactas } = await supabase.rpc('buscar_gift_cards', { p_q: q.trim() });
+    const lista = (exactas ?? []) as Exacta[];
+    const propias = lista.filter((x) => x.es_de_mi_local);
+    deOtroLocal = lista.filter((x) => !x.es_de_mi_local);
+    if (propias.length === 1 && deOtroLocal.length === 0) redirect(`/gift-cards/${propias[0].codigo}`);
+  }
 
   let consulta = supabase
     .from('gift_cards')
@@ -52,7 +65,7 @@ export default async function GiftCardsPage({ searchParams }: { searchParams: SP
     <>
       <PageHeader
         title="Gift cards"
-        subtitle={puedeEditar ? 'Cargá, buscá y controlá el estado de cada gift card' : `Gift cards de ${perfil.local?.nombre ?? 'tu local'} · solo consulta y canje`}
+        subtitle={puedeEditar ? 'Buscá por código o DNI para canjear, o cargá una nueva' : `${perfil.local?.nombre ?? 'Tu local'} · buscá por código o DNI para canjear`}
       >
         {puedeEditar && (
           <Link href="/gift-cards/nueva" className="btn-dark">
@@ -61,12 +74,19 @@ export default async function GiftCardsPage({ searchParams }: { searchParams: SP
         )}
       </PageHeader>
 
+      {deOtroLocal.map((x) => (
+        <div key={x.codigo} className="mb-4 rounded-xl bg-error-500 px-4 py-3 text-white">
+          <p className="text-base font-bold tracking-wide">{x.codigo} ES DE OTRO LOCAL · NO SE PUEDE RECIBIR</p>
+          <p className="text-sm opacity-90">Corresponde a {x.local_nombre}.</p>
+        </div>
+      ))}
+
       {eliminada && (
         <p className="mb-4 rounded-lg bg-gray-100 px-3 py-2.5 text-sm text-gray-700">Gift card {eliminada} eliminada.</p>
       )}
 
       <form method="get" className={`card mb-4 grid grid-cols-1 gap-3 ${puedeEditar ? 'sm:grid-cols-[1fr_180px_220px_auto]' : 'sm:grid-cols-[1fr_180px_auto]'}`}>
-        <input name="q" defaultValue={q} placeholder="Buscar por código, nombre o DNI" aria-label="Buscar" className="input" />
+        <input name="q" defaultValue={q} autoFocus autoComplete="off" placeholder="Código (GC-0001 o solo 1), nombre o DNI" aria-label="Buscar" className="input" />
         <select name="estado" defaultValue={estado} aria-label="Estado" className="input">
           <option value="">Todos los estados</option>
           <option value="vigente">Vigentes</option>
@@ -83,7 +103,7 @@ export default async function GiftCardsPage({ searchParams }: { searchParams: SP
           </select>
         )}
         <div className="flex gap-2">
-          <button type="submit" className="btn-outline">Filtrar</button>
+          <button type="submit" className="btn-dark">Buscar</button>
           {hayFiltros && <Link href="/gift-cards" className="btn-outline">Limpiar</Link>}
         </div>
       </form>
