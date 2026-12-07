@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+/* Paleta y tipografía (estilo TailAdmin) */
+@theme {
+  --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand-25: #F2F7FF;
+  --color-brand-50: #ECF3FF;
+  --color-brand-100: #DDE9FF;
+  --color-brand-300: #9CB9FF;
+  --color-brand-500: #465FFF;
+  --color-brand-600: #3641F5;
+  --color-brand-700: #2A31D8;
+
+  --color-gray-25: #FCFCFD;
+  --color-gray-50: #F9FAFB;
+  --color-gray-100: #F2F4F7;
+  --color-gray-200: #E4E7EC;
+  --color-gray-300: #D0D5DD;
+  --color-gray-400: #98A2B3;
+  --color-gray-500: #667085;
+  --color-gray-600: #475467;
+  --color-gray-700: #344054;
+  --color-gray-800: #1D2939;
+  --color-gray-900: #101828;
+
+  --color-success-50: #ECFDF3;
+  --color-success-500: #12B76A;
+  --color-success-700: #027A48;
+  --color-warning-50: #FFFAEB;
+  --color-warning-500: #F79009;
+  --color-warning-700: #B54708;
+  --color-error-50: #FEF3F2;
+  --color-error-500: #F04438;
+  --color-error-700: #B42318;
+  --color-violet-50: #F4F3FF;
+  --color-violet-500: #7A5AF8;
+}
+
+html,
+body {
+  background: var(--color-gray-50);
+  color: var(--color-gray-900);
+}
+
+/* Campos de formulario */
+@layer components {
+  .input {
+    @apply h-11 w-full rounded-lg border border-gray-300 bg-white px-4 text-sm text-gray-900 placeholder:text-gray-400 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/10;
+  }
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-gray-700;
+  }
+  .btn {
+    @apply inline-flex h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-primary {
+    @apply inline-flex h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60 bg-brand-500 text-white hover:bg-brand-600;
+  }
+  .btn-outline {
+    @apply inline-flex h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50;
+  }
+  .btn-dark {
+    @apply inline-flex h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60 bg-gray-900 text-white hover:bg-black;
+  }
+  .card {
+    @apply rounded-2xl border border-gray-200 bg-white p-6;
+  }
+}
