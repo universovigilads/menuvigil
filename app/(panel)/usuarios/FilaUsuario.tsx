@@ -5,6 +5,7 @@ import { actualizarUsuario, eliminarUsuario } from './actions';
 import ConfirmarAccion from '@/components/ConfirmarAccion';
 import { NuevaClaveBoton } from './AltaUsuarios';
 import { ROLES, type Rol } from '@/lib/roles';
+import { esUsuarioInterno, usuarioDeEmail } from '@/lib/usuarios';
 
 type Props = {
   esYo?: boolean;
@@ -21,9 +22,25 @@ export default function FilaUsuario({ usuario, locales, esYo = false }: Props) {
       <td className="px-3 py-3">
         <form id={`u-${usuario.id}`} action={accion}>
           <input type="hidden" name="id" value={usuario.id} />
+          <input type="hidden" name="email_actual" value={usuario.email} />
         </form>
         <input form={`u-${usuario.id}`} name="nombre" defaultValue={usuario.nombre} aria-label="Nombre" className="input h-9" />
-        <span className="mt-1 block text-xs text-gray-500">{usuario.email}</span>
+        {esUsuarioInterno(usuario.email) ? (
+          <label className="mt-1.5 flex items-center gap-1.5 text-xs text-gray-500">
+            Usuario
+            <input
+              form={`u-${usuario.id}`}
+              name="usuario"
+              defaultValue={usuarioDeEmail(usuario.email)}
+              autoCapitalize="none"
+              spellCheck={false}
+              aria-label="Usuario para ingresar"
+              className="h-7 w-full rounded-md border border-gray-200 bg-gray-50 px-2 font-mono text-xs text-gray-900 focus:border-brand-500 focus:bg-white focus:outline-none"
+            />
+          </label>
+        ) : (
+          <span className="mt-1 block text-xs text-gray-500">{usuario.email}</span>
+        )}
       </td>
       <td className="px-3 py-3">
         <select form={`u-${usuario.id}`} name="rol" value={rol} onChange={(e) => setRol(e.target.value)} aria-label="Rol" className="input h-9">

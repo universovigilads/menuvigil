@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient, generarClave, slug } from '@/lib/supabase/admin';
 import { requireRol } from '@/lib/auth';
 import { ROLES, type Rol } from '@/lib/roles';
+import { emailDeUsuario, usuarioDeEmail, usuarioValido, esUsuarioInterno } from '@/lib/usuarios';
 
 export type EstadoUsuario = { error?: string; ok?: string } | undefined;
 
@@ -15,16 +16,29 @@ export async function actualizarUsuario(_prev: EstadoUsuario, formData: FormData
   const localId = String(formData.get('local_id') ?? '') || null;
   const activo = formData.get('activo') === 'on';
   const nombre = String(formData.get('nombre') ?? '').trim();
+  const emailActual = String(formData.get('email_actual') ?? '');
+  const usuarioNuevo = formData.has('usuario') ? String(formData.get('usuario') ?? '').trim().toLowerCase() : null;
 
   const rol = rolRaw ? (rolRaw as Rol) : null;
   if (rol && !(rol in ROLES)) return { error: 'Rol inválido.' };
   if (rol === 'encargado' && !localId) return { error: 'El usuario de local necesita un local.' };
   if (id === yo.id && (rol !== 'admin' || !activo)) return { error: 'No podés quitarte el rol de administrador a vos mismo.' };
 
+  // Cambio de nombre de usuario (solo cuentas internas @menuvigil.com)
+  let emailNuevo: string | null = null;
+  if (usuarioNuevo !== null && esUsuarioInterno(emailActual) && usuarioNuevo !== usuarioDeEmail(emailActual)) {
+    if (!usuarioValido(usuarioNuevo)) return { error: 'Usuario inválido: usá letras, números, punto o guion (2 a 40).' };
+    const admin = createAdminClient();
+    if (!admin) return { error: SIN_CLAVE_SECRETA };
+    emailNuevo = emailDeUsuario(usuarioNuevo);
+    const { error: eU } = await admin.auth.admin.updateUserById(id, { email: emailNuevo, email_confirm: true });
+    if (eU) return { error: /already|registered|exists/i.test(eU.message) ? 'Ese usuario ya existe.' : 'No se pudo cambiar el usuario: ' + eU.message };
+  }
+
   const supabase = await createClient();
   const { error } = await supabase
     .from('perfiles')
-    .update({ rol, local_id: rol === 'encargado' ? localId : null, activo, ...(nombre ? { nombre } : {}) })
+    .update({ rol, local_id: rol === 'encargado' ? localId : null, activo, ...(nombre ? { nombre } : {}), ...(emailNuevo ? { email: emailNuevo } : {}) })
     .eq('id', id);
   if (error) return { error: 'No se pudo guardar: ' + error.message };
 
@@ -48,20 +62,23 @@ export async function crearUsuario(_prev: EstadoAlta, formData: FormData): Promi
   const admin = createAdminClient();
   if (!admin) return { error: SIN_CLAVE_SECRETA };
 
-  const email = String(formData.get('email') ?? '').trim().toLowerCase();
+  const usuarioOEmail = String(formData.get('email') ?? '').trim().toLowerCase();
+  const email = emailDeUsuario(usuarioOEmail);
   const nombre = String(formData.get('nombre') ?? '').trim();
   const rolRaw = String(formData.get('rol') ?? '');
   const localId = String(formData.get('local_id') ?? '') || null;
   const rol = rolRaw in ROLES ? (rolRaw as Rol) : null;
 
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: 'Email inválido.' };
+  if (usuarioOEmail.includes('@') ? !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) : !usuarioValido(usuarioOEmail)) {
+    return { error: 'Usuario inválido: usá letras, números, punto o guion (o un email).' };
+  }
   if (!rol) return { error: 'Elegí un rol.' };
   if (rol === 'encargado' && !localId) return { error: 'El usuario de local necesita un local.' };
 
   const clave = generarClave();
   const { data, error } = await admin.auth.admin.createUser({ email, password: clave, email_confirm: true, user_metadata: { nombre } });
   if (error || !data.user) {
-    return { error: /already|registered|exists/i.test(error?.message ?? '') ? 'Ya existe un usuario con ese email.' : 'No se pudo crear: ' + (error?.message ?? '') };
+    return { error: /already|registered|exists/i.test(error?.message ?? '') ? 'Ese usuario ya existe.' : 'No se pudo crear: ' + (error?.message ?? '') };
   }
 
   const supabase = await createClient();
@@ -73,7 +90,7 @@ export async function crearUsuario(_prev: EstadoAlta, formData: FormData): Promi
 
   await supabase.from('actividad').insert({ modulo: 'usuarios', accion: 'creó', detalle: `${email} → ${ROLES[rol].label}` });
   revalidatePath('/usuarios');
-  return { ok: 'Usuario creado.', credenciales: [{ local: nombre || email, email, clave }] };
+  return { ok: 'Usuario creado.', credenciales: [{ local: nombre || usuarioDeEmail(email), email, clave }] };
 }
 
 /** Crea el usuario de cada local activo que todavía no tenga uno. */
@@ -94,7 +111,7 @@ export async function crearUsuariosLocales(_prev: EstadoAlta, _formData: FormDat
   const credenciales: Credencial[] = [];
   const errores: string[] = [];
   for (const l of pendientes) {
-    const email = `${slug(l.nombre)}@menuvigil.com`;
+    const email = emailDeUsuario(slug(l.nombre).replace(/^vigil-wine-club-aeropuerto-/, 'vwc-').replace(/^la-cantina-de-/, 'cantina-'));
     const clave = generarClave();
     const { data, error } = await admin.auth.admin.createUser({ email, password: clave, email_confirm: true, user_metadata: { nombre: l.nombre } });
     if (error || !data.user) {

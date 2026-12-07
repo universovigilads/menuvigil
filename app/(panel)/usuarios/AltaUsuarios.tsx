@@ -3,11 +3,12 @@
 import { useActionState, useState } from 'react';
 import { crearUsuario, crearUsuariosLocales, nuevaClave, type Credencial } from './actions';
 import { ROLES, type Rol } from '@/lib/roles';
+import { usuarioDeEmail } from '@/lib/usuarios';
 
 /** Muestra usuario y contraseña una sola vez, con botón para copiar. */
 export function Credenciales({ lista }: { lista: Credencial[] }) {
   const [copiado, setCopiado] = useState(false);
-  const texto = lista.map((c) => [c.local, c.email, c.clave].filter(Boolean).join('\t')).join('\n');
+  const texto = lista.map((c) => [c.local, usuarioDeEmail(c.email), c.clave].filter(Boolean).join('\t')).join('\n');
   return (
     <div className="mt-3 rounded-lg border border-warning-500/40 bg-warning-50 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -26,7 +27,7 @@ export function Credenciales({ lista }: { lista: Credencial[] }) {
             {lista.map((c) => (
               <tr key={c.email}>
                 {c.local && <td className="py-1.5 pr-3 text-gray-700">{c.local}</td>}
-                <td className="py-1.5 pr-3 font-medium text-gray-900">{c.email}</td>
+                <td className="py-1.5 pr-3 font-mono font-medium text-gray-900">{usuarioDeEmail(c.email)}</td>
                 <td className="py-1.5 font-mono text-gray-900">{c.clave}</td>
               </tr>
             ))}
@@ -46,7 +47,7 @@ export function CrearUsuariosLocales({ faltan }: { faltan: number }) {
           <h2 className="text-sm font-semibold text-gray-900">Usuarios de cada local</h2>
           <p className="text-xs text-gray-500">
             {faltan > 0
-              ? `${faltan} local${faltan === 1 ? '' : 'es'} sin usuario. Se crean con email local@menuvigil.com y una contraseña inicial.`
+              ? `${faltan} local${faltan === 1 ? '' : 'es'} sin usuario. Se crean con un usuario (ej. bur-22) y una contraseña inicial.`
               : 'Todos los locales tienen su usuario.'}
           </p>
         </div>
@@ -86,8 +87,8 @@ export function NuevoUsuario({ locales }: { locales: { id: string; nombre: strin
             <input id="nu-nombre" name="nombre" autoComplete="off" className="input" />
           </div>
           <div>
-            <label htmlFor="nu-email" className="label">Email</label>
-            <input id="nu-email" name="email" type="email" required autoComplete="off" className="input" />
+            <label htmlFor="nu-email" className="label">Usuario o email</label>
+            <input id="nu-email" name="email" required autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="ej. juan.perez" className="input" />
           </div>
           <div>
             <label htmlFor="nu-rol" className="label">Rol</label>

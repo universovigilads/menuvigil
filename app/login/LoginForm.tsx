@@ -17,8 +17,19 @@ export default function LoginForm() {
       )}
 
       <div>
-        <label htmlFor="email" className="label">Email</label>
-        <input id="email" name="email" type="email" autoComplete="username" required placeholder="tu@universovigil.com" className="input" />
+        <label htmlFor="usuario" className="label">Usuario</label>
+        <input
+          id="usuario"
+          name="usuario"
+          type="text"
+          autoComplete="username"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          required
+          placeholder="Tu usuario o email"
+          className="input"
+        />
       </div>
 
       <div>
