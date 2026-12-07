@@ -40,6 +40,14 @@
 html {
   /* Escala general de la app: más compacta y sobria */
   font-size: 15px;
+  /* Evita que el celular agrande el texto solo */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Nada puede hacer la página más ancha que la pantalla del celular */
+body {
+  overflow-x: clip;
 }
 
 html,
@@ -51,7 +59,7 @@ body {
 /* Campos de formulario */
 @layer components {
   .input {
-    @apply h-9 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-brand-500 focus:outline-none focus:ring-3 focus:ring-brand-500/10;
+    @apply h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-[16px] text-gray-900 sm:h-9 sm:text-sm placeholder:text-gray-400 focus:border-brand-500 focus:outline-none focus:ring-3 focus:ring-brand-500/10;
   }
   .label {
     @apply mb-1 block text-[13px] font-medium text-gray-700;
