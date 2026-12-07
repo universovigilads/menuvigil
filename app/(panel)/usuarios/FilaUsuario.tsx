@@ -19,11 +19,11 @@ export default function FilaUsuario({ usuario, locales }: Props) {
         <form id={`u-${usuario.id}`} action={accion}>
           <input type="hidden" name="id" value={usuario.id} />
         </form>
-        <input form={`u-${usuario.id}`} name="nombre" defaultValue={usuario.nombre} aria-label="Nombre" className="input h-10" />
+        <input form={`u-${usuario.id}`} name="nombre" defaultValue={usuario.nombre} aria-label="Nombre" className="input h-9" />
         <span className="mt-1 block text-xs text-gray-500">{usuario.email}</span>
       </td>
       <td className="px-3 py-3">
-        <select form={`u-${usuario.id}`} name="rol" value={rol} onChange={(e) => setRol(e.target.value)} aria-label="Rol" className="input h-10">
+        <select form={`u-${usuario.id}`} name="rol" value={rol} onChange={(e) => setRol(e.target.value)} aria-label="Rol" className="input h-9">
           <option value="">Sin rol (sin acceso)</option>
           {(Object.keys(ROLES) as Rol[]).map((r) => (
             <option key={r} value={r}>{ROLES[r].label}</option>
@@ -37,7 +37,7 @@ export default function FilaUsuario({ usuario, locales }: Props) {
           defaultValue={usuario.local_id ?? ''}
           disabled={rol !== 'encargado'}
           aria-label="Local"
-          className="input h-10 disabled:bg-gray-50 disabled:text-gray-400"
+          className="input h-9 disabled:bg-gray-50 disabled:text-gray-400"
         >
           <option value="">{rol === 'encargado' ? 'Elegí un local' : 'Todos'}</option>
           {locales.map((l) => (
@@ -46,13 +46,13 @@ export default function FilaUsuario({ usuario, locales }: Props) {
         </select>
       </td>
       <td className="px-3 py-3">
-        <label className="flex h-10 items-center gap-2 text-sm text-gray-700">
+        <label className="flex h-9 items-center gap-2 text-sm text-gray-700">
           <input form={`u-${usuario.id}`} type="checkbox" name="activo" defaultChecked={usuario.activo} className="h-4 w-4 accent-brand-500" />
           Activo
         </label>
       </td>
       <td className="px-3 py-3 text-right">
-        <button form={`u-${usuario.id}`} type="submit" disabled={pendiente} className="btn-primary h-10">
+        <button form={`u-${usuario.id}`} type="submit" disabled={pendiente} className="btn-primary h-9">
           {pendiente ? 'Guardando…' : 'Guardar'}
         </button>
         {estado?.error && <p className="mt-1 text-xs text-error-700">{estado.error}</p>}

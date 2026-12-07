@@ -44,37 +44,37 @@ export default async function PanelPage() {
     <>
       <PageHeader title={`Hola, ${nombre}`} subtitle={`Resumen de hoy, ${fecha(hoy)}`} />
 
-      <section aria-label="Resumen" className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      <section aria-label="Resumen" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Gift cards activas" value={activas} hint={`${porVencer} vencen en 7 días`} icon="gift" tono="brand" />
         <StatCard label="Vencidas sin canjear" value={vencidas} hint="No se pueden recibir" icon="alert" tono="error" />
         <StatCard label="Vouchers" value={`${canjeados} / ${emitidos + canjeados}`} hint="Canjeados / emitidos" icon="vouchers" tono="success" />
         <StatCard label="A liquidar este mes" value={money(aLiquidar)} hint={`${cartas} cartas cargadas`} icon="money" tono="violet" />
       </section>
 
-      <section aria-label="Accesos rápidos" className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-3">
+      <section aria-label="Accesos rápidos" className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
         <QuickLink href="/mi-local" icon="check" title="Validar y canjear" text="Gift cards y vouchers por código o DNI" tono="brand" />
         <QuickLink href="/gift-cards" icon="gift" title="Cargar gift card" text="Titular, DNI, monto, local y vencimiento" tono="success" />
         <QuickLink href="/vouchers" icon="plus" title="Emitir voucher" text="Para un convenio con empresa o socio" tono="violet" />
       </section>
 
-      <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <section className="card h-full">
-          <h2 className="text-lg font-semibold text-gray-900">Próximos vencimientos</h2>
+          <h2 className="text-base font-semibold text-gray-900">Próximos vencimientos</h2>
           {listaVenc.length === 0 ? (
-            <p className="mt-4 text-sm text-gray-500">No hay gift cards por vencer. Cuando cargues gift cards, aparecen acá.</p>
+            <p className="mt-3 text-sm text-gray-500">No hay gift cards por vencer. Cuando cargues gift cards, aparecen acá.</p>
           ) : (
-            <ul className="mt-4 divide-y divide-gray-100">
+            <ul className="mt-2 divide-y divide-gray-100">
               {listaVenc.map((g) => (
-                <li key={g.codigo} className="flex items-center gap-4 py-3">
-                  <span className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl bg-brand-50 text-brand-500">
-                    <span className="text-base font-semibold leading-none">{g.vence.slice(8, 10)}</span>
+                <li key={g.codigo} className="flex items-center gap-3 py-2.5">
+                  <span className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-lg bg-brand-50 text-brand-500">
+                    <span className="text-sm font-semibold leading-none">{g.vence.slice(8, 10)}</span>
                     <span className="text-[10px] font-medium">{g.vence.slice(5, 7)}/{g.vence.slice(2, 4)}</span>
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium text-gray-900">{g.codigo} · {g.titular}</span>
-                    <span className="block text-sm text-gray-500">{g.local?.nombre}</span>
+                    <span className="block truncate text-sm font-medium text-gray-900">{g.codigo} · {g.titular}</span>
+                    <span className="block text-xs text-gray-500">{g.local?.nombre}</span>
                   </span>
-                  <span className="font-semibold text-gray-900">{money(g.monto)}</span>
+                  <span className="text-sm font-semibold text-gray-900">{money(g.monto)}</span>
                 </li>
               ))}
             </ul>
@@ -82,13 +82,13 @@ export default async function PanelPage() {
         </section>
 
         <section className="card h-full">
-          <h2 className="text-lg font-semibold text-gray-900">Actividad reciente</h2>
+          <h2 className="text-base font-semibold text-gray-900">Actividad reciente</h2>
           {listaAct.length === 0 ? (
-            <p className="mt-4 text-sm text-gray-500">Todavía no hay movimientos.</p>
+            <p className="mt-3 text-sm text-gray-500">Todavía no hay movimientos.</p>
           ) : (
-            <ul className="mt-4 divide-y divide-gray-100">
+            <ul className="mt-2 divide-y divide-gray-100">
               {listaAct.map((a) => (
-                <li key={a.id} className="flex items-center gap-4 py-3">
+                <li key={a.id} className="flex items-center gap-3 py-2.5">
                   <Badge tono="brand">{a.modulo}</Badge>
                   <span className="min-w-0 flex-1 truncate text-sm text-gray-700">
                     {a.accion} {a.detalle ? `· ${a.detalle}` : ''}

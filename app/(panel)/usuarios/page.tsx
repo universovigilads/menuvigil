@@ -25,7 +25,7 @@ export default async function UsuariosPage() {
     <>
       <PageHeader title="Usuarios y roles" subtitle="Para sumar a alguien: Supabase › Authentication › Invite user. Después le asignás rol y local acá." />
 
-      <section aria-label="Roles" className="mb-6 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-5">
+      <section aria-label="Roles" className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
         {(Object.keys(ROLES) as Rol[]).map((r) => (
           <div key={r} className="card h-full">
             <Badge tono={TONO_ROL[r]}>{usuarios.filter((u) => u.rol === r).length}</Badge>
@@ -36,7 +36,7 @@ export default async function UsuariosPage() {
       </section>
 
       <section className="card">
-        <h2 className="text-lg font-semibold text-gray-900">Usuarios</h2>
+        <h2 className="text-base font-semibold text-gray-900">Usuarios</h2>
         <div className="mt-4 overflow-x-auto">
           <table className="w-full min-w-[860px] text-left text-sm">
             <thead>

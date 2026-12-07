@@ -37,6 +37,11 @@
   --color-violet-500: #7A5AF8;
 }
 
+html {
+  /* Escala general de la app: más compacta y sobria */
+  font-size: 15px;
+}
+
 html,
 body {
   background: var(--color-gray-50);
@@ -46,24 +51,24 @@ body {
 /* Campos de formulario */
 @layer components {
   .input {
-    @apply h-11 w-full rounded-lg border border-gray-300 bg-white px-4 text-sm text-gray-900 placeholder:text-gray-400 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/10;
+    @apply h-9 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-brand-500 focus:outline-none focus:ring-3 focus:ring-brand-500/10;
   }
   .label {
-    @apply mb-1.5 block text-sm font-medium text-gray-700;
+    @apply mb-1 block text-[13px] font-medium text-gray-700;
   }
   .btn {
-    @apply inline-flex h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex h-9 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60;
   }
   .btn-primary {
-    @apply inline-flex h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60 bg-brand-500 text-white hover:bg-brand-600;
+    @apply inline-flex h-9 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60 bg-brand-500 text-white hover:bg-brand-600;
   }
   .btn-outline {
-    @apply inline-flex h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50;
+    @apply inline-flex h-9 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50;
   }
   .btn-dark {
-    @apply inline-flex h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60 bg-gray-900 text-white hover:bg-black;
+    @apply inline-flex h-9 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60 bg-gray-900 text-white hover:bg-black;
   }
   .card {
-    @apply rounded-2xl border border-gray-200 bg-white p-6;
+    @apply rounded-xl border border-gray-200 bg-white p-4;
   }
 }
