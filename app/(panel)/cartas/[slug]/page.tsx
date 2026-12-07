@@ -8,6 +8,7 @@ import { fechaHora } from '@/lib/giftcards';
 import Icon from '@/components/Icon';
 import AccionesCarta from './AccionesCarta';
 import EditorCarta, { type FilaProducto } from './EditorCarta';
+import DatosOnline from './DatosOnline';
 
 type Params = Promise<{ slug: string }>;
 
@@ -16,7 +17,11 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return { title: `Carta ${slug}` };
 }
 
-type Carta = { id: string; nombre: string; slug: string; actualizada_en: string | null; carta_locales: { local: { nombre: string } | null }[] };
+type Carta = {
+  id: string; nombre: string; slug: string; actualizada_en: string | null;
+  wifi_red: string | null; wifi_clave: string | null; url_resena: string | null; instagram: string | null;
+  carta_locales: { local: { nombre: string } | null }[];
+};
 type Cambio = { id: number; codigo: string; campo: string; antes: string | null; despues: string | null; creado_en: string };
 
 export default async function CartaPage({ params }: { params: Params }) {
@@ -27,7 +32,7 @@ export default async function CartaPage({ params }: { params: Params }) {
 
   const { data } = await supabase
     .from('cartas')
-    .select('id, nombre, slug, actualizada_en, carta_locales(local:locales(nombre))')
+    .select('id, nombre, slug, actualizada_en, wifi_red, wifi_clave, url_resena, instagram, carta_locales(local:locales(nombre))')
     .eq('slug', slug)
     .maybeSingle();
   if (!data) notFound();
@@ -36,7 +41,7 @@ export default async function CartaPage({ params }: { params: Params }) {
   const [{ data: prods }, { data: cambios }, { data: plantillas }, { data: pub }] = await Promise.all([
     supabase
       .from('carta_productos')
-      .select('id, codigo, categoria, nombre, descripcion, precio, activo, orden, imagen')
+      .select('id, codigo, categoria, nombre, descripcion, precio, activo, orden, imagen, destacado, maridaje')
       .eq('carta_id', carta.id)
       .order('orden')
       .limit(3000),
@@ -85,6 +90,14 @@ export default async function CartaPage({ params }: { params: Params }) {
       </div>
 
       <EditorCarta cartaId={carta.id} slug={carta.slug} productos={productos} puedeEditar={puedeEditar} impresos={impresos} />
+
+      {puedeEditar && (
+        <DatosOnline
+          cartaId={carta.id}
+          slug={carta.slug}
+          inicial={{ wifi_red: carta.wifi_red ?? '', wifi_clave: carta.wifi_clave ?? '', url_resena: carta.url_resena ?? '', instagram: carta.instagram ?? '' }}
+        />
+      )}
 
       {puedeEditar && ultimos.length > 0 && (
         <section className="card mt-4">

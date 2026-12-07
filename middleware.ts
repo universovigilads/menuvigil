@@ -6,6 +6,6 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  // Todo menos archivos estáticos, imágenes y PDF de plantillas
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|logos/|plantillas/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|pdf)$).*)'],
+  // Todo menos archivos estáticos, imágenes, PDF de plantillas y la carta online pública (/menu)
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|logos/|plantillas/|menu/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|pdf)$).*)'],
 };

@@ -3,7 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 
 export const runtime = 'nodejs';
 
-/** QR fijo de la carta online: siempre apunta a menuvigil.com/c/<slug>. */
+/** QR fijo de la carta online: siempre apunta a menuvigil.com/menu/<slug>. */
 export async function GET(req: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const pedido = new URL(req.url);
@@ -12,7 +12,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   if (!carta) return new Response('No encontrada', { status: 404 });
 
   const base = process.env.NEXT_PUBLIC_SITE_URL || pedido.origin;
-  const url = `${base.replace(/\/$/, '')}/c/${slug}`;
+  const url = `${base.replace(/\/$/, '')}/menu/${slug}`;
   const descargar = pedido.searchParams.has('descargar');
   const nombre = `QR - ${carta.nombre}`;
 

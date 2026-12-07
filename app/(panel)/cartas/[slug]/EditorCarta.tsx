@@ -9,10 +9,10 @@ import Icon from '@/components/Icon';
 
 export type FilaProducto = {
   id: string; codigo: string; categoria: string | null; nombre: string; descripcion: string | null;
-  precio: number; activo: boolean; orden: number; imagen: string | null;
+  precio: number; activo: boolean; orden: number; imagen: string | null; destacado: boolean; maridaje: string | null;
 };
 type Props = { cartaId: string; slug: string; productos: FilaProducto[]; puedeEditar: boolean; impresos: string[] };
-type Edicion = { precio?: string; nombre?: string; descripcion?: string; activo?: boolean };
+type Edicion = { precio?: string; nombre?: string; descripcion?: string; activo?: boolean; destacado?: boolean; maridaje?: string };
 
 const aNumero = (v: string) => Number(v.replace(/\./g, '').replace(',', '.'));
 const conPuntos = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -58,6 +58,8 @@ export default function EditorCarta({ cartaId, slug, productos, puedeEditar, imp
       if (e.nombre !== undefined && e.nombre.trim() !== p.nombre) c.nombre = e.nombre;
       if (e.descripcion !== undefined && (e.descripcion.trim() || null) !== (p.descripcion ?? null)) c.descripcion = e.descripcion;
       if (e.activo !== undefined && e.activo !== p.activo) c.activo = e.activo;
+      if (e.destacado !== undefined && e.destacado !== p.destacado) c.destacado = e.destacado;
+      if (e.maridaje !== undefined && (e.maridaje.trim() || null) !== (p.maridaje ?? null)) c.maridaje = e.maridaje;
       if (Object.keys(c).length > 1) out.push(c);
     }
     return out;
@@ -240,6 +242,7 @@ export default function EditorCarta({ cartaId, slug, productos, puedeEditar, imp
                   <th className="w-24 py-2 font-medium">ID</th>
                   <th className="py-2 font-medium">Producto</th>
                   <th className="w-36 py-2 text-right font-medium">Precio</th>
+                  {puedeEditar && <th className="w-20 py-2 text-center font-medium" title="Destacado en la carta online: foto grande arriba de su categoría">Destacado</th>}
                   {puedeEditar && <th className="w-20 py-2 text-center font-medium">Visible</th>}
                   {puedeEditar && <th className="w-24 py-2 pr-4" />}
                 </tr>
@@ -249,6 +252,7 @@ export default function EditorCarta({ cartaId, slug, productos, puedeEditar, imp
                   const e = ed[p.id] ?? {};
                   const activo = e.activo ?? p.activo;
                   const precioEditado = e.precio !== undefined && aNumero(e.precio) !== p.precio;
+                  const destacado = e.destacado ?? p.destacado;
                   return (
                     <tr key={p.id} className={activo ? '' : 'bg-gray-50 text-gray-400'}>
                       <td className="px-4 py-2">
@@ -287,6 +291,15 @@ export default function EditorCarta({ cartaId, slug, productos, puedeEditar, imp
                               aria-label="Descripción"
                               className="w-full rounded-md border border-transparent bg-transparent px-1.5 py-0.5 text-xs text-gray-500 placeholder:text-gray-300 hover:border-gray-200 focus:border-brand-500 focus:bg-white focus:outline-none"
                             />
+                            {destacado && (
+                              <input
+                                value={e.maridaje ?? p.maridaje ?? ''}
+                                onChange={(ev) => editar(p.id, 'maridaje', ev.target.value)}
+                                placeholder="Va bien con… (ej. Malbec por copa)"
+                                aria-label="Maridaje sugerido"
+                                className="mt-0.5 w-full rounded-md border border-violet-100 bg-violet-50/50 px-1.5 py-0.5 text-xs text-gray-700 placeholder:text-violet-300 focus:border-brand-500 focus:bg-white focus:outline-none"
+                              />
+                            )}
                           </>
                         ) : (
                           <>
@@ -311,6 +324,19 @@ export default function EditorCarta({ cartaId, slug, productos, puedeEditar, imp
                           <span className="font-medium text-gray-900">{precioTexto(p.precio)}</span>
                         )}
                       </td>
+                      {puedeEditar && (
+                        <td className="py-2 text-center">
+                          <button
+                            type="button"
+                            onClick={() => editar(p.id, 'destacado', !destacado)}
+                            aria-pressed={destacado}
+                            title={p.imagen ? 'Mostrar con foto grande en la carta online' : 'Necesita foto para verse grande'}
+                            className={`text-lg leading-none ${destacado ? 'text-warning-500' : 'text-gray-300 hover:text-gray-400'}`}
+                          >
+                            ★
+                          </button>
+                        </td>
+                      )}
                       {puedeEditar && (
                         <td className="py-2 text-center">
                           <input type="checkbox" checked={activo} onChange={(ev) => editar(p.id, 'activo', ev.target.checked)} aria-label="Visible en la carta" className="h-4 w-4 accent-brand-500" />

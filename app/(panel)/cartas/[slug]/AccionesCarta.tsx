@@ -67,6 +67,9 @@ export default function AccionesCarta({ cartaId, slug, puedeEditar, plantillas, 
             Ver QR
           </button>
         )}
+        <Link href={`/cartas/${slug}/vista-previa`} className="btn-outline">
+          Vista previa online
+        </Link>
 
         {/* Botón 2: carta impresa */}
         <div className="relative">
@@ -110,12 +113,12 @@ export default function AccionesCarta({ cartaId, slug, puedeEditar, plantillas, 
             {msg?.ok && <p className="mt-1 text-xs font-medium text-success-700">✓ {msg.ok}</p>}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={`/cartas/${slug}/qr?formato=svg`} alt="Código QR de la carta" className="mx-auto mt-3 h-56 w-56" />
-            <p className="mt-2 break-all text-xs text-gray-500">menuvigil.com/c/{slug}</p>
+            <p className="mt-2 break-all text-xs text-gray-500">menuvigil.com/menu/{slug}</p>
             <p className="mt-1 text-xs text-gray-400">El QR es siempre el mismo: los que ya están impresos siguen funcionando.</p>
             <div className="mt-4 grid grid-cols-2 gap-2">
               <a href={`/cartas/${slug}/qr?formato=png&descargar=1`} className="btn-outline">PNG</a>
               <a href={`/cartas/${slug}/qr?formato=svg&descargar=1`} className="btn-outline">SVG</a>
-              <a href={`/c/${slug}`} target="_blank" rel="noopener" className="btn-dark col-span-2">Ver carta online</a>
+              <a href={`/menu/${slug}`} target="_blank" rel="noopener" className="btn-dark col-span-2">Ver carta online</a>
             </div>
             <button type="button" onClick={() => setVerQR(false)} className="mt-3 text-xs text-gray-500 hover:underline">Cerrar</button>
           </div>

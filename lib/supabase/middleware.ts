@@ -2,7 +2,7 @@ import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
 // Rutas que se pueden abrir sin sesión
-const PUBLICAS = ['/login', '/recuperar', '/auth', '/c'];
+const PUBLICAS = ['/login', '/recuperar', '/auth'];
 
 export async function updateSession(request: NextRequest) {
   try {

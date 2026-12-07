@@ -5,7 +5,10 @@ import { createClient } from '@/lib/supabase/server';
 import { requireRol } from '@/lib/auth';
 import { EDITAN_CARTAS } from '@/lib/cartas';
 
-export type Cambio = { id: string; precio?: number; activo?: boolean; nombre?: string; descripcion?: string | null; categoria?: string };
+export type Cambio = {
+  id: string; precio?: number; activo?: boolean; nombre?: string; descripcion?: string | null; categoria?: string;
+  destacado?: boolean; maridaje?: string | null;
+};
 type Res = { ok?: string; error?: string };
 
 function refrescar(slug: string) {
@@ -33,6 +36,8 @@ export async function guardarCambiosCarta(cartaId: string, slug: string, cambios
         if (c.nombre !== undefined) datos.nombre = c.nombre.trim();
         if (c.descripcion !== undefined) datos.descripcion = c.descripcion?.trim() || null;
         if (c.categoria !== undefined) datos.categoria = c.categoria.trim() || 'Otros';
+        if (c.destacado !== undefined) datos.destacado = c.destacado;
+        if (c.maridaje !== undefined) datos.maridaje = c.maridaje?.trim() || null;
         return supabase.from('carta_productos').update(datos).eq('id', c.id).eq('carta_id', cartaId).select('id');
       }),
     );
@@ -119,10 +124,10 @@ export async function publicarCarta(cartaId: string, slug: string): Promise<Res 
   await requireRol(EDITAN_CARTAS);
   const supabase = await createClient();
   const [{ data: carta }, { data: prods }, { data: ult }] = await Promise.all([
-    supabase.from('cartas').select('nombre, carta_locales(local:locales(nombre))').eq('id', cartaId).maybeSingle(),
+    supabase.from('cartas').select('nombre, wifi_red, wifi_clave, url_resena, instagram, carta_locales(local:locales(nombre))').eq('id', cartaId).maybeSingle(),
     supabase
       .from('carta_productos')
-      .select('codigo, categoria, nombre, descripcion, precio, imagen, destacado')
+      .select('codigo, categoria, nombre, descripcion, precio, imagen, destacado, maridaje')
       .eq('carta_id', cartaId)
       .eq('activo', true)
       .order('orden')
@@ -130,18 +135,22 @@ export async function publicarCarta(cartaId: string, slug: string): Promise<Res 
     supabase.from('carta_publicaciones').select('version').eq('carta_id', cartaId).order('version', { ascending: false }).limit(1),
   ]);
   if (!carta) return { error: 'Carta no encontrada.' };
-  const c = carta as unknown as { nombre: string; carta_locales: { local: { nombre: string } | null }[] };
+  const c = carta as unknown as {
+    nombre: string; wifi_red: string | null; wifi_clave: string | null; url_resena: string | null; instagram: string | null;
+    carta_locales: { local: { nombre: string } | null }[];
+  };
   const version = ((ult?.[0]?.version as number | undefined) ?? 0) + 1;
   const contenido = {
     carta: c.nombre,
     locales: c.carta_locales.map((x) => x.local?.nombre).filter(Boolean),
     productos: (prods ?? []).map((p) => ({ ...p, precio: Number(p.precio) })),
+    pie: { wifi_red: c.wifi_red, wifi_clave: c.wifi_clave, url_resena: c.url_resena, instagram: c.instagram },
   };
   const { error } = await supabase.from('carta_publicaciones').insert({ carta_id: cartaId, version, contenido });
   if (error) return { error: 'No se pudo publicar: ' + error.message };
 
   await supabase.from('actividad').insert({ modulo: 'cartas', accion: 'publicó carta online', detalle: `${slug} · versión ${version}` });
-  revalidatePath(`/c/${slug}`);
+  revalidatePath(`/menu/${slug}`);
   refrescar(slug);
   return { ok: `Carta online actualizada (versión ${version}).`, version };
 }
@@ -154,4 +163,23 @@ export async function vincularPrecio(slotId: string, productoId: string | null, 
   if (error) return { error: error.message };
   revalidatePath(`/cartas/${slug}`, 'layout');
   return { ok: 'Vinculado.' };
+}
+
+/** Datos del pie de la carta online (Wi-Fi, reseña, Instagram). Se ven después de publicar. */
+export async function guardarDatosOnline(
+  cartaId: string,
+  slug: string,
+  datos: { wifi_red: string; wifi_clave: string; url_resena: string; instagram: string },
+): Promise<Res> {
+  await requireRol(EDITAN_CARTAS);
+  const limpio = (v: string) => v.trim() || null;
+  if (datos.url_resena.trim() && !/^https?:\/\//.test(datos.url_resena.trim())) return { error: 'El link de reseña tiene que empezar con https://' };
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from('cartas')
+    .update({ wifi_red: limpio(datos.wifi_red), wifi_clave: limpio(datos.wifi_clave), url_resena: limpio(datos.url_resena), instagram: limpio(datos.instagram) })
+    .eq('id', cartaId);
+  if (error) return { error: 'No se pudo guardar: ' + error.message };
+  refrescar(slug);
+  return { ok: 'Datos guardados. Se ven en la carta online al publicar.' };
 }
