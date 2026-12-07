@@ -15,7 +15,8 @@ const M = (nombre: string, archivo: string, w: number, h: number, fondo: string,
 
 const CHACHINGO = '#1F1D1B';
 
-export const MARCA_VIGIL: Marca = { nombre: 'Casa Vigil', logo: '/logos/vigil-blanco.svg', w: 73, h: 52, fondo: '#101828', acento: 'rgba(255,255,255,0.12)' };
+/** Color de la tarjeta cuando todavía no se eligió un local (sin logo). */
+export const FONDO_NEUTRO = { fondo: '#101828', acento: 'rgba(255,255,255,0.08)' };
 
 const MARCAS: [RegExp, Marca][] = [
   [/chachingo.*ar[ií]stides/, M('Chachingo Arístides', 'chachingo-aristides', 480, 200, CHACHINGO)],
@@ -32,9 +33,9 @@ const MARCAS: [RegExp, Marca][] = [
   [/wine club|vwc/, M('Vigil Wine Club', 'vwc-aeropuerto', 212, 200, '#3A1118', 'rgba(175,147,108,0.35)')],
 ];
 
-/** Devuelve la marca según el nombre del local (o Casa Vigil si no hay local). */
-export function marcaDeLocal(nombreLocal?: string | null): Marca {
-  if (!nombreLocal) return MARCA_VIGIL;
+/** Devuelve la marca según el nombre del local, o null si no hay local (o no tiene logo cargado). */
+export function marcaDeLocal(nombreLocal?: string | null): Marca | null {
+  if (!nombreLocal) return null;
   const n = nombreLocal.toLowerCase();
-  return MARCAS.find(([re]) => re.test(n))?.[1] ?? MARCA_VIGIL;
+  return MARCAS.find(([re]) => re.test(n))?.[1] ?? null;
 }
