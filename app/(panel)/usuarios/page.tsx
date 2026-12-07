@@ -4,6 +4,7 @@ import { requireRol } from '@/lib/auth';
 import { ROLES, type Rol } from '@/lib/roles';
 import { Badge, PageHeader, type Tono } from '@/components/ui';
 import FilaUsuario from './FilaUsuario';
+import { CrearUsuariosLocales, NuevoUsuario } from './AltaUsuarios';
 
 export const metadata: Metadata = { title: 'Usuarios y roles' };
 
@@ -12,7 +13,7 @@ const TONO_ROL: Record<Rol, Tono> = { admin: 'brand', comercial: 'success', cart
 type Fila = { id: string; nombre: string; email: string; rol: Rol | null; local_id: string | null; activo: boolean };
 
 export default async function UsuariosPage() {
-  await requireRol(['admin']);
+  const yo = await requireRol(['admin']);
   const supabase = await createClient();
   const [{ data }, { data: locs }] = await Promise.all([
     supabase.from('perfiles').select('id, nombre, email, rol, local_id, activo').order('creado_en', { ascending: true }),
@@ -20,10 +21,17 @@ export default async function UsuariosPage() {
   ]);
   const usuarios = (data ?? []) as Fila[];
   const locales = (locs ?? []) as { id: string; nombre: string }[];
+  const localesConUsuario = new Set(usuarios.filter((u) => u.rol === 'encargado').map((u) => u.local_id));
+  const faltan = locales.filter((l) => !localesConUsuario.has(l.id)).length;
 
   return (
     <>
-      <PageHeader title="Usuarios y roles" subtitle="Para sumar a alguien: Supabase › Authentication › Invite user. Después le asignás rol y local acá." />
+      <PageHeader title="Usuarios y roles" subtitle="Creá usuarios, asigná rol y local, y generá contraseñas nuevas." />
+
+      <div className="mb-4 grid grid-cols-1 gap-4">
+        <CrearUsuariosLocales faltan={faltan} />
+        <NuevoUsuario locales={locales} />
+      </div>
 
       <section aria-label="Roles" className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
         {(Object.keys(ROLES) as Rol[]).map((r) => (
@@ -50,7 +58,7 @@ export default async function UsuariosPage() {
             </thead>
             <tbody>
               {usuarios.map((u) => (
-                <FilaUsuario key={u.id} usuario={u} locales={locales} />
+                <FilaUsuario key={u.id} usuario={u} locales={locales} esYo={u.id === yo.id} />
               ))}
             </tbody>
           </table>

@@ -7,6 +7,9 @@ import { estadoGC, fechaHora } from '@/lib/giftcards';
 import EstadoGiftCard from '@/components/EstadoGiftCard';
 import { CanjearBoton } from '@/components/giftcards';
 import TarjetaGiftCard from '@/components/TarjetaGiftCard';
+import ConfirmarAccion from '@/components/ConfirmarAccion';
+import { EDITAN_GIFT_CARDS } from '@/lib/roles';
+import { eliminarGiftCard } from '../actions';
 import { PageHeader, fecha, money } from '@/components/ui';
 
 type Params = Promise<{ codigo: string }>;
@@ -22,10 +25,11 @@ type GC = {
   local: { nombre: string } | null;
 };
 
-export default async function GiftCardPage({ params, searchParams }: { params: Params; searchParams: Promise<{ nueva?: string }> }) {
-  await requireRol(['admin', 'comercial']);
+export default async function GiftCardPage({ params, searchParams }: { params: Params; searchParams: Promise<{ nueva?: string; editada?: string }> }) {
+  const perfil = await requireRol(['admin', 'comercial', 'encargado']);
+  const puedeEditar = EDITAN_GIFT_CARDS.includes(perfil.rol);
   const { codigo } = await params;
-  const { nueva } = await searchParams;
+  const { nueva, editada } = await searchParams;
   const supabase = await createClient();
 
   const { data } = await supabase
@@ -54,9 +58,23 @@ export default async function GiftCardPage({ params, searchParams }: { params: P
   return (
     <>
       <PageHeader title={g.codigo} subtitle={`${g.titular} · ${money(g.monto)}`}>
-        <Link href="/gift-cards" className="btn-outline">Volver al listado</Link>
+        <Link href="/gift-cards" className="btn-outline">Volver</Link>
+        {puedeEditar && (
+          <>
+            <Link href={`/gift-cards/${g.codigo}/editar`} className="btn-outline">Editar</Link>
+            <ConfirmarAccion
+              accion={eliminarGiftCard}
+              campos={{ codigo: g.codigo }}
+              texto="Eliminar"
+              pregunta={`¿Eliminar ${g.codigo}? No se puede deshacer.`}
+            />
+          </>
+        )}
       </PageHeader>
 
+      {editada && (
+        <p className="mb-4 rounded-lg bg-success-50 px-3 py-2.5 text-sm font-medium text-success-700">✓ Cambios guardados.</p>
+      )}
       {nueva && (
         <p className="mb-4 rounded-lg bg-success-50 px-3 py-2.5 text-sm font-medium text-success-700">
           ✓ Gift card {g.codigo} cargada.

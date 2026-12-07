@@ -2,10 +2,19 @@
 
 import Link from 'next/link';
 import { useActionState, useState } from 'react';
-import { crearGiftCard } from '../actions';
+import { actualizarGiftCard, crearGiftCard } from '../actions';
 import TarjetaGiftCard from '@/components/TarjetaGiftCard';
 
-type Props = { locales: { id: string; nombre: string }[]; hoy: string };
+export type GiftCardInicial = {
+  codigo: string; titular: string; dni: string; monto: number; local_id: string;
+  comprada_el: string; vence: string; comprador: string | null;
+};
+type Props = { locales: { id: string; nombre: string }[]; hoy: string; inicial?: GiftCardInicial };
+
+function montoInicial(m: number) {
+  const n = Number(m);
+  return Number.isInteger(n) ? String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : n.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
 
 const PLAZOS = [30, 60, 90, 180];
 
@@ -40,19 +49,20 @@ function Seccion({ titulo, texto, children }: { titulo: string; texto: string; c
   );
 }
 
-export default function NuevaGiftCardForm({ locales, hoy }: Props) {
-  const [estado, accion, pendiente] = useActionState(crearGiftCard, undefined);
-  const [titular, setTitular] = useState('');
-  const [monto, setMonto] = useState('');
-  const [localId, setLocalId] = useState('');
-  const [comprada, setComprada] = useState(hoy);
-  const [vence, setVence] = useState(sumar(hoy, 90));
+export default function NuevaGiftCardForm({ locales, hoy, inicial }: Props) {
+  const [estado, accion, pendiente] = useActionState(inicial ? actualizarGiftCard : crearGiftCard, undefined);
+  const [titular, setTitular] = useState(inicial?.titular ?? '');
+  const [monto, setMonto] = useState(inicial ? montoInicial(inicial.monto) : '');
+  const [localId, setLocalId] = useState(inicial?.local_id ?? '');
+  const [comprada, setComprada] = useState(inicial?.comprada_el ?? hoy);
+  const [vence, setVence] = useState(inicial?.vence ?? sumar(hoy, 90));
 
   const plazo = comprada && vence ? diasEntre(comprada, vence) : 0;
   const localNombre = locales.find((l) => l.id === localId)?.nombre;
 
   return (
     <form action={accion} className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+      {inicial && <input type="hidden" name="codigo" value={inicial.codigo} />}
       {/* Columna del formulario */}
       <div className="space-y-4">
         {estado?.error && (
@@ -69,13 +79,13 @@ export default function NuevaGiftCardForm({ locales, hoy }: Props) {
             </div>
             <div>
               <label htmlFor="dni" className="label">DNI</label>
-              <input id="dni" name="dni" required inputMode="numeric" autoComplete="off" placeholder="Sin puntos" className="input" />
+              <input id="dni" name="dni" required inputMode="numeric" autoComplete="off" placeholder="Sin puntos" defaultValue={inicial?.dni} className="input" />
             </div>
             <div className="sm:col-span-2">
               <label htmlFor="comprador" className="label">
                 Comprador <span className="font-normal text-gray-400">· opcional</span>
               </label>
-              <input id="comprador" name="comprador" autoComplete="off" placeholder="Si la compró o regaló otra persona" className="input" />
+              <input id="comprador" name="comprador" autoComplete="off" placeholder="Si la compró o regaló otra persona" defaultValue={inicial?.comprador ?? ''} className="input" />
             </div>
           </div>
         </Seccion>
@@ -170,17 +180,18 @@ export default function NuevaGiftCardForm({ locales, hoy }: Props) {
           titular={titular || 'Titular'}
           local={localNombre}
           vence={ddmmaaaa(vence)}
+          codigo={inicial?.codigo}
         />
 
         <div className="rounded-xl border border-gray-200 bg-white p-4">
           <dl className="space-y-1.5 text-sm">
             <div className="flex justify-between"><dt className="text-gray-500">Plazo</dt><dd className="font-medium text-gray-900">{plazo > 0 ? `${plazo} días` : '—'}</dd></div>
-            <div className="flex justify-between"><dt className="text-gray-500">Código</dt><dd className="text-gray-900">Se asigna al guardar</dd></div>
+            <div className="flex justify-between"><dt className="text-gray-500">Código</dt><dd className="text-gray-900">{inicial?.codigo ?? 'Se asigna al guardar'}</dd></div>
           </dl>
           <button type="submit" disabled={pendiente} className="btn-dark mt-4 w-full">
-            {pendiente ? 'Guardando…' : 'Guardar gift card'}
+            {pendiente ? 'Guardando…' : inicial ? 'Guardar cambios' : 'Guardar gift card'}
           </button>
-          <Link href="/gift-cards" className="btn-outline mt-2 w-full">Cancelar</Link>
+          <Link href={inicial ? `/gift-cards/${inicial.codigo}` : '/gift-cards'} className="btn-outline mt-2 w-full">Cancelar</Link>
         </div>
       </aside>
     </form>

@@ -3,17 +3,19 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { hoyAR, requireRol, sumarDias } from '@/lib/auth';
 import { ESTADO_GC, estadoGC } from '@/lib/giftcards';
+import { EDITAN_GIFT_CARDS } from '@/lib/roles';
 import Icon from '@/components/Icon';
 import { Badge, PageHeader, fecha, money } from '@/components/ui';
 
 export const metadata: Metadata = { title: 'Gift cards' };
 
 type Fila = { codigo: string; titular: string; dni: string; monto: number; vence: string; canjeada_en: string | null; local: { nombre: string } | null };
-type SP = Promise<{ q?: string; estado?: string; local?: string }>;
+type SP = Promise<{ q?: string; estado?: string; local?: string; eliminada?: string }>;
 
 export default async function GiftCardsPage({ searchParams }: { searchParams: SP }) {
-  await requireRol(['admin', 'comercial']);
-  const { q = '', estado = '', local = '' } = await searchParams;
+  const perfil = await requireRol(['admin', 'comercial', 'encargado']);
+  const puedeEditar = EDITAN_GIFT_CARDS.includes(perfil.rol);
+  const { q = '', estado = '', local = '', eliminada } = await searchParams;
   const supabase = await createClient();
   const hoy = hoyAR();
   const en7 = sumarDias(hoy, 7);
@@ -48,13 +50,22 @@ export default async function GiftCardsPage({ searchParams }: { searchParams: SP
 
   return (
     <>
-      <PageHeader title="Gift cards" subtitle="Cargá, buscá y controlá el estado de cada gift card">
-        <Link href="/gift-cards/nueva" className="btn-dark">
-          <Icon name="plus" size={16} /> Cargar gift card
-        </Link>
+      <PageHeader
+        title="Gift cards"
+        subtitle={puedeEditar ? 'Cargá, buscá y controlá el estado de cada gift card' : `Gift cards de ${perfil.local?.nombre ?? 'tu local'} · solo consulta y canje`}
+      >
+        {puedeEditar && (
+          <Link href="/gift-cards/nueva" className="btn-dark">
+            <Icon name="plus" size={16} /> Cargar gift card
+          </Link>
+        )}
       </PageHeader>
 
-      <form method="get" className="card mb-4 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_180px_220px_auto]">
+      {eliminada && (
+        <p className="mb-4 rounded-lg bg-gray-100 px-3 py-2.5 text-sm text-gray-700">Gift card {eliminada} eliminada.</p>
+      )}
+
+      <form method="get" className={`card mb-4 grid grid-cols-1 gap-3 ${puedeEditar ? 'sm:grid-cols-[1fr_180px_220px_auto]' : 'sm:grid-cols-[1fr_180px_auto]'}`}>
         <input name="q" defaultValue={q} placeholder="Buscar por código, nombre o DNI" aria-label="Buscar" className="input" />
         <select name="estado" defaultValue={estado} aria-label="Estado" className="input">
           <option value="">Todos los estados</option>
@@ -63,12 +74,14 @@ export default async function GiftCardsPage({ searchParams }: { searchParams: SP
           <option value="vencida">Vencidas</option>
           <option value="canjeada">Canjeadas</option>
         </select>
-        <select name="local" defaultValue={local} aria-label="Local" className="input">
-          <option value="">Todos los locales</option>
-          {locales.map((l) => (
-            <option key={l.id} value={l.id}>{l.nombre}</option>
-          ))}
-        </select>
+        {puedeEditar && (
+          <select name="local" defaultValue={local} aria-label="Local" className="input">
+            <option value="">Todos los locales</option>
+            {locales.map((l) => (
+              <option key={l.id} value={l.id}>{l.nombre}</option>
+            ))}
+          </select>
+        )}
         <div className="flex gap-2">
           <button type="submit" className="btn-outline">Filtrar</button>
           {hayFiltros && <Link href="/gift-cards" className="btn-outline">Limpiar</Link>}
@@ -81,7 +94,7 @@ export default async function GiftCardsPage({ searchParams }: { searchParams: SP
         ) : filas.length === 0 ? (
           <div className="p-8 text-center">
             <p className="text-sm text-gray-500">{hayFiltros ? 'No hay gift cards con esos filtros.' : 'Todavía no hay gift cards cargadas.'}</p>
-            {!hayFiltros && (
+            {!hayFiltros && puedeEditar && (
               <Link href="/gift-cards/nueva" className="btn-dark mt-4">
                 <Icon name="plus" size={16} /> Cargar la primera
               </Link>

@@ -1,15 +1,18 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import { actualizarUsuario } from './actions';
+import { actualizarUsuario, eliminarUsuario } from './actions';
+import ConfirmarAccion from '@/components/ConfirmarAccion';
+import { NuevaClaveBoton } from './AltaUsuarios';
 import { ROLES, type Rol } from '@/lib/roles';
 
 type Props = {
+  esYo?: boolean;
   usuario: { id: string; nombre: string; email: string; rol: Rol | null; local_id: string | null; activo: boolean };
   locales: { id: string; nombre: string }[];
 };
 
-export default function FilaUsuario({ usuario, locales }: Props) {
+export default function FilaUsuario({ usuario, locales, esYo = false }: Props) {
   const [estado, accion, pendiente] = useActionState(actualizarUsuario, undefined);
   const [rol, setRol] = useState<string>(usuario.rol ?? '');
 
@@ -57,6 +60,18 @@ export default function FilaUsuario({ usuario, locales }: Props) {
         </button>
         {estado?.error && <p className="mt-1 text-xs text-error-700">{estado.error}</p>}
         {estado?.ok && <p className="mt-1 text-xs text-success-700">{estado.ok}</p>}
+        <NuevaClaveBoton id={usuario.id} email={usuario.email} />
+        {!esYo && (
+          <div className="mt-1">
+            <ConfirmarAccion
+              accion={eliminarUsuario}
+              campos={{ id: usuario.id, email: usuario.email }}
+              texto="Eliminar usuario"
+              pregunta="¿Eliminar este usuario?"
+              className="text-xs text-error-700 underline-offset-2 hover:underline"
+            />
+          </div>
+        )}
       </td>
     </tr>
   );
