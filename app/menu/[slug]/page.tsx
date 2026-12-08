@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { notFound } from 'next/navigation';
 import { createClient } from '@supabase/supabase-js';
-import { serifCarta } from '@/lib/fuentes';
+import { fuentesCarta } from '@/lib/fuentes';
 import { cache } from 'react';
 import { marcaDeCarta } from '@/lib/marcas';
 import CartaOnlineVista, { type PieOnline, type ProductoOnline } from '@/components/CartaOnlineVista';
@@ -57,7 +57,7 @@ export default async function MenuPublico({ params }: { params: Promise<{ slug: 
       productos={c?.productos ?? []}
       pie={c?.pie ?? {}}
       actualizada={d.pub?.creado_en}
-      claseSerif={serifCarta.variable}
+      claseSerif={fuentesCarta}
     />
   );
 }
