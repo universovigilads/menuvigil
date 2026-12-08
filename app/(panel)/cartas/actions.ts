@@ -107,6 +107,21 @@ export async function eliminarProducto(id: string, slug: string): Promise<Res> {
   return { ok: 'Eliminado.' };
 }
 
+/** Elimina varios productos de una vez (selección con check en la tabla). */
+export async function eliminarProductos(ids: string[], slug: string): Promise<Res> {
+  await requireRol(EDITAN_CARTAS);
+  const lista = ids.filter((x) => typeof x === 'string').slice(0, 1000);
+  if (!lista.length) return { error: 'No hay productos seleccionados.' };
+  const supabase = await createClient();
+  const { data, error } = await supabase.from('carta_productos').delete().in('id', lista).select('codigo');
+  if (error) return { error: 'No se pudo eliminar: ' + error.message };
+  if (!data?.length) return { error: 'No se encontraron los productos o no tenés permiso.' };
+  const codigos = data.map((d) => d.codigo as string);
+  await supabase.from('actividad').insert({ modulo: 'cartas', accion: `eliminó ${data.length} producto${data.length === 1 ? '' : 's'}`, detalle: codigos.slice(0, 12).join(', ') + (codigos.length > 12 ? '…' : '') });
+  refrescar(slug);
+  return { ok: `${data.length} producto${data.length === 1 ? ' eliminado' : 's eliminados'}.` };
+}
+
 export async function actualizarFoto(id: string, slug: string, url: string | null): Promise<Res> {
   await requireRol(EDITAN_CARTAS);
   const supabase = await createClient();

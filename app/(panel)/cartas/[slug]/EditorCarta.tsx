@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { actualizarFoto, crearProducto, eliminarProducto, guardarCambiosCarta, type Cambio } from '../actions';
+import { actualizarFoto, crearProducto, eliminarProducto, eliminarProductos, guardarCambiosCarta, type Cambio } from '../actions';
 import { porCategoria, precioTexto } from '@/lib/cartas';
 import { subirFotoProducto } from '@/lib/fotos';
 import Icon from '@/components/Icon';
@@ -26,6 +26,17 @@ export default function EditorCarta({ cartaId, slug, productos, puedeEditar, imp
   const [guardando, iniciar] = useTransition();
   const [borrando, setBorrando] = useState<string | null>(null);
   const [subiendo, setSubiendo] = useState<string | null>(null);
+
+  // Selección con check
+  const [sel, setSel] = useState<Set<string>>(new Set());
+  const [selPct, setSelPct] = useState('');
+  const [confirmarBorrado, setConfirmarBorrado] = useState(false);
+  const alternar = (ids: string[], marcar: boolean) =>
+    setSel((x) => {
+      const n = new Set(x);
+      ids.forEach((id) => (marcar ? n.add(id) : n.delete(id)));
+      return n;
+    });
 
   // Aumento masivo
   const categorias = useMemo(() => porCategoria(productos).map(([c]) => c), [productos]);
@@ -67,13 +78,13 @@ export default function EditorCarta({ cartaId, slug, productos, puedeEditar, imp
 
   const editar = (id: string, campo: keyof Edicion, valor: string | boolean) => setEd((x) => ({ ...x, [id]: { ...x[id], [campo]: valor } }));
 
-  function aplicarAumento() {
-    const pct = Number(porcentaje.replace(',', '.'));
+  function aplicarAumento(soloIds?: Set<string>, pctTexto = porcentaje) {
+    const pct = Number(pctTexto.replace(',', '.'));
     const r = Number(redondeo) || 1;
     if (!Number.isFinite(pct) || pct === 0) return;
     const nuevos = { ...ed };
     for (const p of productos) {
-      if (catAumento && (p.categoria ?? 'Sin categoría') !== catAumento) continue;
+      if (soloIds ? !soloIds.has(p.id) : catAumento && (p.categoria ?? 'Sin categoría') !== catAumento) continue;
       const base = nuevos[p.id]?.precio !== undefined ? aNumero(nuevos[p.id].precio!) : p.precio;
       nuevos[p.id] = { ...nuevos[p.id], precio: conPuntos(Math.round((base * (1 + pct / 100)) / r) * r) };
     }
@@ -107,6 +118,30 @@ export default function EditorCarta({ cartaId, slug, productos, puedeEditar, imp
         }
       } catch (e) {
         setMsg({ error: 'No se pudo subir la foto: ' + (e as Error).message });
+      }
+    });
+  }
+
+  /** Marca destacado / visible en toda la selección (queda como cambio sin guardar). */
+  function aSeleccion(campo: 'destacado' | 'activo', valor: boolean) {
+    setEd((x) => {
+      const n = { ...x };
+      sel.forEach((id) => (n[id] = { ...n[id], [campo]: valor }));
+      return n;
+    });
+    setMsg(null);
+  }
+
+  function borrarSeleccion() {
+    setMsg(null);
+    iniciar(async () => {
+      const r = await eliminarProductos([...sel], slug);
+      setMsg(r);
+      setConfirmarBorrado(false);
+      if (r.ok) {
+        setEd((x) => Object.fromEntries(Object.entries(x).filter(([id]) => !sel.has(id))));
+        setSel(new Set());
+        router.refresh();
       }
     });
   }
@@ -171,7 +206,7 @@ export default function EditorCarta({ cartaId, slug, productos, puedeEditar, imp
                   <option value="1000">$ 1.000</option>
                 </select>
               </div>
-              <button type="button" onClick={aplicarAumento} className="btn-outline">Aplicar</button>
+              <button type="button" onClick={() => aplicarAumento()} className="btn-outline">Aplicar</button>
             </div>
             <button type="button" onClick={() => setNuevoAbierto((v) => !v)} className="btn-dark">
               <Icon name="plus" size={16} /> Agregar producto
@@ -238,6 +273,18 @@ export default function EditorCarta({ cartaId, slug, productos, puedeEditar, imp
             <table className="w-full min-w-[760px] text-left text-sm">
               <thead className="text-[11px] uppercase tracking-wide text-gray-400">
                 <tr>
+                  {puedeEditar && (
+                    <th className="w-10 py-2 pl-4">
+                      <input
+                        type="checkbox"
+                        checked={ps.every((p) => sel.has(p.id))}
+                        ref={(el) => { if (el) el.indeterminate = !ps.every((p) => sel.has(p.id)) && ps.some((p) => sel.has(p.id)); }}
+                        onChange={(ev) => alternar(ps.map((p) => p.id), ev.target.checked)}
+                        aria-label={`Seleccionar todo ${cat}`}
+                        className="h-4 w-4 accent-brand-500"
+                      />
+                    </th>
+                  )}
                   <th className="w-14 px-4 py-2 font-medium">Foto</th>
                   <th className="w-24 py-2 font-medium">ID</th>
                   <th className="py-2 font-medium">Producto</th>
@@ -254,7 +301,12 @@ export default function EditorCarta({ cartaId, slug, productos, puedeEditar, imp
                   const precioEditado = e.precio !== undefined && aNumero(e.precio) !== p.precio;
                   const destacado = e.destacado ?? p.destacado;
                   return (
-                    <tr key={p.id} className={activo ? '' : 'bg-gray-50 text-gray-400'}>
+                    <tr key={p.id} className={sel.has(p.id) ? 'bg-brand-50/60' : activo ? '' : 'bg-gray-50 text-gray-400'}>
+                      {puedeEditar && (
+                        <td className="py-2 pl-4">
+                          <input type="checkbox" checked={sel.has(p.id)} onChange={(ev) => alternar([p.id], ev.target.checked)} aria-label={`Seleccionar ${p.nombre}`} className="h-4 w-4 accent-brand-500" />
+                        </td>
+                      )}
                       <td className="px-4 py-2">
                         <label className={`relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg bg-gray-100 ${puedeEditar ? 'cursor-pointer hover:ring-2 hover:ring-brand-300' : ''}`} title={puedeEditar ? 'Cambiar foto' : undefined}>
                           {p.imagen ? (
@@ -364,6 +416,45 @@ export default function EditorCarta({ cartaId, slug, productos, puedeEditar, imp
           </div>
         </section>
       ))}
+
+      {puedeEditar && sel.size > 0 && (
+        <div className={`sticky z-10 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-brand-200 bg-white px-4 py-3 shadow-lg ${cambios.length > 0 || msg ? 'bottom-20' : 'bottom-3'}`}>
+          <span className="text-sm text-gray-900">
+            <b>{sel.size}</b> seleccionado{sel.size === 1 ? '' : 's'}
+            {sel.size < filtrados.length && (
+              <button type="button" onClick={() => alternar(filtrados.map((p) => p.id), true)} className="ml-2 text-xs text-brand-500 hover:underline">
+                Seleccionar los {filtrados.length}
+              </button>
+            )}
+          </span>
+          <span className="flex items-center gap-1.5 border-l border-gray-200 pl-3">
+            <input value={selPct} onChange={(e) => setSelPct(e.target.value)} inputMode="decimal" placeholder="%" aria-label="Porcentaje de aumento" className="input w-16" />
+            <button type="button" onClick={() => aplicarAumento(sel, selPct)} disabled={!selPct} className="btn-outline" title={`Redondea a $ ${redondeo}, como el aumento general`}>
+              Subir precio
+            </button>
+          </span>
+          <span className="flex flex-wrap items-center gap-1.5 border-l border-gray-200 pl-3">
+            <button type="button" onClick={() => aSeleccion('destacado', true)} className="btn-outline"><span className="text-warning-500">★</span> Destacar</button>
+            <button type="button" onClick={() => aSeleccion('destacado', false)} className="btn-outline">Quitar ★</button>
+            <button type="button" onClick={() => aSeleccion('activo', false)} className="btn-outline">Ocultar</button>
+            <button type="button" onClick={() => aSeleccion('activo', true)} className="btn-outline">Mostrar</button>
+          </span>
+          <span className="flex items-center gap-1.5 border-l border-gray-200 pl-3">
+            {confirmarBorrado ? (
+              <>
+                <span className="text-xs text-error-700">¿Eliminar {sel.size}?</span>
+                <button type="button" onClick={borrarSeleccion} disabled={guardando} className="btn-dark bg-error-500 hover:bg-error-700">{guardando ? 'Eliminando…' : 'Sí, eliminar'}</button>
+                <button type="button" onClick={() => setConfirmarBorrado(false)} className="btn-outline">No</button>
+              </>
+            ) : (
+              <button type="button" onClick={() => setConfirmarBorrado(true)} className="btn-outline text-error-700 hover:bg-error-50">Eliminar</button>
+            )}
+          </span>
+          <button type="button" onClick={() => { setSel(new Set()); setConfirmarBorrado(false); }} className="ml-auto text-xs text-gray-500 hover:underline">
+            Quitar selección
+          </button>
+        </div>
+      )}
 
       {(cambios.length > 0 || msg) && (
         <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-lg">

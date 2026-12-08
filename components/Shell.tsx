@@ -8,6 +8,7 @@ import Icon from '@/components/Icon';
 import { cerrarSesion } from '@/app/auth/actions';
 import type { NavItem } from '@/lib/roles';
 import type { Aviso } from '@/lib/avisos';
+import { CampanitaAvisos } from '@/components/Avisos';
 
 type Props = {
   items: NavItem[];
@@ -22,7 +23,6 @@ export default function Shell({ items, avisos = [], usuario, children }: Props) 
   const [expandido, setExpandido] = useState(false);
   // Celular: menú como panel que se abre encima.
   const [abiertoMovil, setAbiertoMovil] = useState(false);
-  const [verAvisos, setVerAvisos] = useState(false);
 
   useEffect(() => setAbiertoMovil(false), [pathname]);
 
@@ -142,44 +142,7 @@ export default function Shell({ items, avisos = [], usuario, children }: Props) 
             )}
           </div>
           <div className="flex items-center gap-3">
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setVerAvisos((v) => !v)}
-                className="relative flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 text-gray-700 hover:bg-gray-100"
-                aria-label={`Avisos${avisos.length ? ` (${avisos.length})` : ''}`}
-                aria-expanded={verAvisos}
-              >
-                <Icon name="bell" size={18} />
-                {avisos.length > 0 && (
-                  <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-error-500 px-1 text-[10px] font-semibold text-white">
-                    {avisos.length}
-                  </span>
-                )}
-              </button>
-              {verAvisos && (
-                <>
-                  <button type="button" aria-label="Cerrar avisos" className="fixed inset-0 z-30 cursor-default" onClick={() => setVerAvisos(false)} />
-                  <div className="absolute right-0 z-40 mt-2 w-80 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg">
-                    <p className="border-b border-gray-100 px-4 py-2.5 text-sm font-semibold text-gray-900">Avisos</p>
-                    {avisos.length === 0 ? (
-                      <p className="px-4 py-4 text-sm text-gray-500">No hay nada pendiente.</p>
-                    ) : (
-                      <ul className="max-h-80 divide-y divide-gray-100 overflow-y-auto">
-                        {avisos.map((a, i) => (
-                          <li key={i}>
-                            <Link href={a.href} onClick={() => setVerAvisos(false)} className="flex gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50">
-                              <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${a.tono === 'error' ? 'bg-error-500' : a.tono === 'warning' ? 'bg-warning-500' : 'bg-brand-500'}`} />
-                              {a.texto}
-                            </Link>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                </>
-              )}
-            </div>
+            <CampanitaAvisos avisos={avisos} />
             <div className="flex items-center gap-2.5">
               <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-50 text-xs font-semibold text-brand-500">{iniciales}</span>
               <span className="hidden flex-col leading-tight sm:flex">
