@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { hoyAR, requireRol, sumarDias } from '@/lib/auth';
 import { Badge, PageHeader, QuickLink, StatCard, fecha, money } from '@/components/ui';
-import { cartasSinPublicar } from '@/lib/avisos';
 
 export const metadata: Metadata = { title: 'Panel' };
 
@@ -21,7 +20,7 @@ export default async function PanelPage() {
   const cuenta = (q: PromiseLike<{ count: number | null }>) => q.then((r) => r.count ?? 0);
   const gc = () => supabase.from('gift_cards').select('id', { count: 'exact', head: true });
 
-  const [activas, porVencer, vencidas, canjeadasMes, proximos, actividad, sinPublicar] = await Promise.all([
+  const [activas, porVencer, vencidas, canjeadasMes, proximos, actividad] = await Promise.all([
     cuenta(gc().is('canjeada_en', null).gte('vence', hoy)),
     cuenta(gc().is('canjeada_en', null).gte('vence', hoy).lte('vence', en7)),
     cuenta(gc().is('canjeada_en', null).lt('vence', hoy)),
@@ -34,7 +33,6 @@ export default async function PanelPage() {
       .order('vence', { ascending: true })
       .limit(5),
     supabase.from('actividad').select('id, modulo, accion, detalle, creado_en, usuario:perfiles(nombre)').order('creado_en', { ascending: false }).limit(6),
-    perfil.rol === 'admin' ? cartasSinPublicar() : Promise.resolve([]),
   ]);
 
   const listaVenc = (proximos.data ?? []) as unknown as Vencimiento[];
@@ -56,20 +54,6 @@ export default async function PanelPage() {
         <QuickLink href="/gift-cards" icon="check" title="Buscar y canjear" text="Por código, nombre o DNI del titular" tono="brand" />
         <QuickLink href="/gift-cards/nueva" icon="gift" title="Cargar gift card" text="Titular, DNI, monto, local y vencimiento" tono="success" />
       </section>
-
-      {sinPublicar.length > 0 && (
-        <section className="card mt-4 border-brand-200 bg-brand-50/40">
-          <h2 className="text-base font-semibold text-gray-900">Cartas con cambios sin publicar</h2>
-          <p className="text-xs text-gray-500">La carta online (QR) todavía muestra los precios anteriores. Entrá y tocá «Publicar y generar QR».</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {sinPublicar.map((c) => (
-              <Link key={c.slug} href={`/cartas/${c.slug}`} className="rounded-full border border-gray-200 bg-white px-3 py-1 text-sm text-gray-700 hover:border-brand-300">
-                {c.nombre}
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
 
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <section className="card h-full">
