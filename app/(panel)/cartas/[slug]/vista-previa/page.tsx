@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { requireRol } from '@/lib/auth';
 import { marcaDeCarta } from '@/lib/marcas';
+import { serifCarta } from '@/lib/fuentes';
 import CartaOnlineVista, { type ProductoOnline } from '@/components/CartaOnlineVista';
 
 export const metadata: Metadata = { title: 'Vista previa carta online' };
@@ -40,6 +41,7 @@ export default async function VistaPrevia({ params }: { params: Promise<{ slug: 
       </div>
       <div className="mx-auto max-w-xl overflow-hidden rounded-2xl shadow-lg">
         <CartaOnlineVista
+          claseSerif={serifCarta.variable}
           nombre={carta.nombre}
           marca={marcaDeCarta(carta.nombre, locales)}
           productos={((prods ?? []) as ProductoOnline[]).map((p) => ({ ...p, precio: Number(p.precio) }))}
