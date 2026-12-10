@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { TEMA_NEUTRO, type Fuente, type Marca } from '@/lib/marcas';
+import { miniatura } from '@/lib/imagenes';
 
 export type ProductoOnline = {
   codigo: string; categoria: string | null; nombre: string; descripcion: string | null;
@@ -172,7 +173,7 @@ export default function CartaOnlineVista({ nombre, marca, productos, pie, actual
                 {destacados.map((p) => (
                   <article key={p.codigo} className="mb-4 overflow-hidden rounded-2xl border shadow-[0_1px_3px_rgba(0,0,0,0.06)]" style={{ backgroundColor: t.tarjeta, borderColor: suave(t.tinta, 10), color: t.tinta }}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={p.imagen!} alt={lindo(p.nombre)} loading="lazy" className="aspect-[16/9] w-full object-cover" />
+                    <img src={p.imagen!} alt={lindo(p.nombre)} loading="lazy" decoding="async" className="aspect-[16/9] w-full object-cover" />
                     <div className="flex items-center justify-between gap-4 px-4 py-3.5">
                       <div className="min-w-0">
                         <h3 className="text-[20px] font-semibold leading-tight" style={estiloNombre}>{nombreProd(p.nombre)}</h3>
@@ -198,7 +199,7 @@ export default function CartaOnlineVista({ nombre, marca, productos, pie, actual
                     </div>
                     {p.imagen && (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={p.imagen} alt="" loading="lazy" className="m-1.5 w-[118px] shrink-0 rounded-xl object-cover" />
+                      <img src={miniatura(p.imagen)!} alt="" loading="lazy" decoding="async" className="m-1.5 w-[118px] shrink-0 rounded-xl object-cover" />
                     )}
                   </article>
                 ))}

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { actualizarFoto, crearProducto, eliminarProducto, eliminarProductos, guardarCambiosCarta, type Cambio } from '../actions';
 import { porCategoria, precioTexto } from '@/lib/cartas';
 import { subirFotoProducto } from '@/lib/fotos';
+import { miniatura } from '@/lib/imagenes';
 import Icon from '@/components/Icon';
 
 export type FilaProducto = {
@@ -311,7 +312,7 @@ export default function EditorCarta({ cartaId, slug, productos, puedeEditar, imp
                         <label className={`relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg bg-gray-100 ${puedeEditar ? 'cursor-pointer hover:ring-2 hover:ring-brand-300' : ''}`} title={puedeEditar ? 'Cambiar foto' : undefined}>
                           {p.imagen ? (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img src={p.imagen} alt="" loading="lazy" className="h-full w-full object-cover" />
+                            <img src={miniatura(p.imagen)!} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
                           ) : (
                             <Icon name="upload" size={14} className="text-gray-300" />
                           )}
